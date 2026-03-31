@@ -1,0 +1,22 @@
+{
+  "spec_path": "/Users/whistle/Desktop/cws/vue2.0/ai-message-get/docs/superpowers/specs/2026-03-31-ai-github-pulse-design.md",
+  "plan_path": "/Users/whistle/Desktop/cws/vue2.0/ai-message-get/docs/superpowers/plans/2026-03-31-ai-github-pulse.md",
+  "spec_hash": "73687da0dd56292f5406b206c390199a988dc8e0c4a0aee86be993a9a5e6479e",
+  "plan_hash": "150540ca25d7bd979d75f7ab8c82def921f6f1d0c67c43bcd7c824f5b8d079b0",
+  "critical_section_hashes": {
+    "架构": "9ffc9270ce39d78dee153c8b3abb5a1a84330be6ffb1cd16f5a10c40b4396cab",
+    "数据流": "e985050815b0c6e0aa055b4ba4a5ea31b052b3618953bcd0cc81c52548145010",
+    "数据源与限制": "8351b9f7d6c655f5a143f917abde8df0eb6ac3f7d76c3e0ba9d98fe072c14d42",
+    "风险与约束": "febded403219da38a3866d3b5e122d2e9ec831e05614e1a2d85916421aca68a6",
+    "最终建议": "c3afabf53f0a393ba8096297944b4c2e35f3a7ffd4f13920f1b558f7011fdc47"
+  },
+  "baseline_plan_hash": "150540ca25d7bd979d75f7ab8c82def921f6f1d0c67c43bcd7c824f5b8d079b0",
+  "baseline_spec_hash": "73687da0dd56292f5406b206c390199a988dc8e0c4a0aee86be993a9a5e6479e",
+  "baseline_critical_section_hashes": {
+    "架构": "9ffc9270ce39d78dee153c8b3abb5a1a84330be6ffb1cd16f5a10c40b4396cab",
+    "数据流": "e985050815b0c6e0aa055b4ba4a5ea31b052b3618953bcd0cc81c52548145010",
+    "数据源与限制": "8351b9f7d6c655f5a143f917abde8df0eb6ac3f7d76c3e0ba9d98fe072c14d42",
+    "风险与约束": "febded403219da38a3866d3b5e122d2e9ec831e05614e1a2d85916421aca68a6",
+    "最终建议": "c3afabf53f0a393ba8096297944b4c2e35f3a7ffd4f13920f1b558f7011fdc47"
+  }
+}

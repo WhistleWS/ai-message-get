@@ -202,7 +202,7 @@
     "phase_id": "P5",
     "phase_title": "Delivery and Verification",
     "title": "本地部署、远程访问与验证门禁",
-    "status": "in_progress",
+    "status": "done",
     "files": [
       "Create `.github/workflows/ci.yml`",
       "Update `docker-compose.yml`",
@@ -236,7 +236,7 @@
       {
         "id": "P5-T1-S5",
         "title": "提交发布门禁",
-        "status": "not_started"
+        "status": "done"
       }
     ]
   }
