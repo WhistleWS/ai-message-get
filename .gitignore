@@ -4,6 +4,9 @@
 node_modules/
 web/node_modules/
 web/.next/
+*.tsbuildinfo
+__pycache__/
+*.pyc
 backend/.pytest_cache/
 backend/__pycache__/
 backend/**/*.pyc
