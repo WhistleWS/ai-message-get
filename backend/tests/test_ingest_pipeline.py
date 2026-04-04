@@ -4,13 +4,19 @@ from app.services.ingest import ingest_item
 from app.services.sources.registry import SourceRegistry
 
 
-class FakeSummaryProvider:
+class FakeBilingualProvider:
     def __init__(self) -> None:
         self.calls = 0
 
-    def summarize(self, title: str, content: str) -> str:
+    def summarize_bilingual(self, title: str, content: str, source_kind: str = "news") -> dict[str, str]:
         self.calls += 1
-        return f"summary::{title}"
+        return {
+            "title_en": f"EN::{title}",
+            "title_zh": f"ZH::{title}",
+            "summary_en": f"English summary::{content}",
+            "summary_zh": f"中文摘要::{content}",
+            "source_kind": source_kind,
+        }
 
 
 @pytest.fixture(autouse=True)
@@ -31,8 +37,8 @@ def init_test_database(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
     get_settings.cache_clear()
 
 
-def test_ingest_uses_summary_for_papers() -> None:
-    provider = FakeSummaryProvider()
+def test_ingest_persists_bilingual_payload_fields() -> None:
+    provider = FakeBilingualProvider()
     registry = SourceRegistry()
 
     item = ingest_item(
@@ -48,13 +54,17 @@ def test_ingest_uses_summary_for_papers() -> None:
         provider=provider,
     )
 
-    assert item["summary"] == "summary::Agent memory at scale"
+    assert item["title_zh"].startswith("ZH::")
+    assert item["summary_zh"].startswith("中文摘要::")
+    assert item["section"] == "papers"
+    assert item["heat_score"] > 0
+    assert item["dedupe_key"]
     assert item["access"] == "rss_or_public"
     assert provider.calls == 1
 
 
-def test_ingest_skips_summary_for_news() -> None:
-    provider = FakeSummaryProvider()
+def test_ingest_produces_bilingual_summary_for_news() -> None:
+    provider = FakeBilingualProvider()
     registry = SourceRegistry()
 
     item = ingest_item(
@@ -62,7 +72,7 @@ def test_ingest_skips_summary_for_news() -> None:
             "id": "news-2",
             "title": "Funding round recap",
             "content": "Market brief",
-            "source": "blog",
+            "source": "openai_blog",
             "category": "news",
             "url": "https://example.com/news-2",
         },
@@ -70,6 +80,7 @@ def test_ingest_skips_summary_for_news() -> None:
         provider=provider,
     )
 
-    assert item["summary"] == "Market brief"
-    assert item["access"] == "rss_or_public"
-    assert provider.calls == 0
+    assert item["summary"].startswith("中文摘要::")
+    assert item["source_kind"] == "rss_or_public"
+    assert item["section"] == "news"
+    assert provider.calls == 1

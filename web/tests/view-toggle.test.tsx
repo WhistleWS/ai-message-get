@@ -10,15 +10,16 @@ it("toggles between grid and list views", async () => {
 
   const { rerender } = render(
     <ViewToggle
+      labels={{ grid: "网格", list: "列表" }}
       value={value}
       onChange={(next) => {
         value = next;
-        rerender(<ViewToggle value={value} onChange={() => {}} />);
+        rerender(<ViewToggle labels={{ grid: "网格", list: "列表" }} value={value} onChange={() => {}} />);
       }}
     />
   );
 
-  await user.click(screen.getByRole("button", { name: /grid/i }));
+  await user.click(screen.getByRole("button", { name: "网格" }));
 
-  expect(screen.getByRole("button", { name: /list/i })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "列表" })).toBeInTheDocument();
 });

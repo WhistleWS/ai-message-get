@@ -6,7 +6,7 @@ def test_refresh_feed_persists_items_from_sources(
     live_source_payloads: dict[str, list[dict]],
     monkeypatch,
 ) -> None:
-    from app.services.sources import anthropic_blog, arxiv, github, hackernews, huggingface_papers, openai_blog, reddit, x
+    from app.services.sources import anthropic_blog, arxiv, github, hackernews, huggingface_papers, linux_do, openai_blog, reddit, x
 
     monkeypatch.setattr(github, "fetch_github_items", lambda: live_source_payloads["github"])
     monkeypatch.setattr(arxiv, "fetch_arxiv_items", lambda: live_source_payloads["arxiv"])
@@ -14,6 +14,7 @@ def test_refresh_feed_persists_items_from_sources(
     monkeypatch.setattr(openai_blog, "fetch_openai_blog_items", lambda: [])
     monkeypatch.setattr(anthropic_blog, "fetch_anthropic_blog_items", lambda: [])
     monkeypatch.setattr(huggingface_papers, "fetch_huggingface_papers_items", lambda: [])
+    monkeypatch.setattr(linux_do, "fetch_linux_do_items", lambda: [])
     monkeypatch.setattr(reddit, "fetch_reddit_items", lambda: [])
     monkeypatch.setattr(x, "fetch_x_items", lambda: [])
 
@@ -35,7 +36,7 @@ def test_refresh_status_exposes_last_refresh_and_recent_runs(
     live_source_payloads: dict[str, list[dict]],
     monkeypatch,
 ) -> None:
-    from app.services.sources import anthropic_blog, arxiv, github, hackernews, huggingface_papers, openai_blog, reddit, x
+    from app.services.sources import anthropic_blog, arxiv, github, hackernews, huggingface_papers, linux_do, openai_blog, reddit, x
 
     monkeypatch.setattr(github, "fetch_github_items", lambda: live_source_payloads["github"])
     monkeypatch.setattr(arxiv, "fetch_arxiv_items", lambda: live_source_payloads["arxiv"])
@@ -43,6 +44,7 @@ def test_refresh_status_exposes_last_refresh_and_recent_runs(
     monkeypatch.setattr(openai_blog, "fetch_openai_blog_items", lambda: [])
     monkeypatch.setattr(anthropic_blog, "fetch_anthropic_blog_items", lambda: [])
     monkeypatch.setattr(huggingface_papers, "fetch_huggingface_papers_items", lambda: [])
+    monkeypatch.setattr(linux_do, "fetch_linux_do_items", lambda: [])
     monkeypatch.setattr(reddit, "fetch_reddit_items", lambda: [])
     monkeypatch.setattr(x, "fetch_x_items", lambda: [])
 

@@ -111,6 +111,7 @@ export async function fetchDailyDigest(lang: Locale = "zh"): Promise<DailyDigest
     digestDate: payload.digest_date,
     title: payload.title,
     summary: payload.summary,
+    detailSummary: payload.detail_summary,
     titleEn: payload.title_en,
     titleZh: payload.title_zh,
     summaryEn: payload.summary_en,
@@ -118,6 +119,26 @@ export async function fetchDailyDigest(lang: Locale = "zh"): Promise<DailyDigest
     highlights: payload.highlights,
     highlightsEn: payload.highlights_en,
     highlightsZh: payload.highlights_zh,
+    sources: payload.sources.map((source) => ({
+      key: source.key,
+      label: source.label,
+      count: source.count
+    })),
+    sections: payload.sections.map((section) => ({
+      key: section.key,
+      title: section.title,
+      summary: section.summary,
+      count: section.count,
+      items: section.items.map((item) => ({
+        id: item.id,
+        title: item.title,
+        summary: item.summary,
+        source: item.source,
+        sourceLabel: item.source_label,
+        url: item.url,
+        publishedAt: item.published_at
+      }))
+    })),
     itemCount: payload.item_count,
     sourceCount: payload.source_count
   };

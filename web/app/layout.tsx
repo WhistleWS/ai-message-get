@@ -4,7 +4,7 @@ import "@/styles/globals.css";
 
 export const metadata: Metadata = {
   title: "AI & GitHub Pulse",
-  description: "A local-first signal board for AI news, papers, and GitHub trends."
+  description: "A bilingual mixed-signal AI hotspot aggregator."
 };
 
 export default function RootLayout({
@@ -13,7 +13,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="zh-Hans">
       <body>{children}</body>
     </html>
   );

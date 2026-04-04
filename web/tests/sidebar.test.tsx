@@ -19,6 +19,7 @@ it("renders bilingual navigation, sections, and my space controls", () => {
   );
 
   expect(screen.getByRole("link", { name: "我的订阅" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "今日摘要" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "GitHub 热榜" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Linux.do" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "热点精选" })).toBeInTheDocument();

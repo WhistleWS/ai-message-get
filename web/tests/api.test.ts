@@ -124,9 +124,30 @@ describe("api helpers", () => {
         title_zh: "每日 AI 摘要 · 2026-04-04",
         summary_en: "Collected 3 fresh signals.",
         summary_zh: "今日共汇总 3 条新信号。",
+        detail_summary: "Today moved across news and GitHub.",
         highlights: ["OpenAI 发布说明登上 HN"],
         highlights_en: ["OpenAI release note lands on HN"],
         highlights_zh: ["OpenAI 发布说明登上 HN"],
+        sources: [{ key: "github", label: "GitHub Trending", count: 2 }],
+        sections: [
+          {
+            key: "github",
+            title: "GitHub",
+            summary: "GitHub is driving today's conversation.",
+            count: 1,
+            items: [
+              {
+                id: "gh-1",
+                title: "Example repo",
+                summary: "A useful repo",
+                source: "github",
+                source_label: "GitHub Trending",
+                url: "https://github.com/example/repo",
+                published_at: "2026-04-04T08:00:00"
+              }
+            ]
+          }
+        ],
         item_count: 3,
         source_count: 2
       })
@@ -141,9 +162,30 @@ describe("api helpers", () => {
       titleZh: "每日 AI 摘要 · 2026-04-04",
       summaryEn: "Collected 3 fresh signals.",
       summaryZh: "今日共汇总 3 条新信号。",
+      detailSummary: "Today moved across news and GitHub.",
       highlights: ["OpenAI 发布说明登上 HN"],
       highlightsEn: ["OpenAI release note lands on HN"],
       highlightsZh: ["OpenAI 发布说明登上 HN"],
+      sources: [{ key: "github", label: "GitHub Trending", count: 2 }],
+      sections: [
+        {
+          key: "github",
+          title: "GitHub",
+          summary: "GitHub is driving today's conversation.",
+          count: 1,
+          items: [
+            {
+              id: "gh-1",
+              title: "Example repo",
+              summary: "A useful repo",
+              source: "github",
+              sourceLabel: "GitHub Trending",
+              url: "https://github.com/example/repo",
+              publishedAt: "2026-04-04T08:00:00"
+            }
+          ]
+        }
+      ],
       itemCount: 3,
       sourceCount: 2
     });

@@ -11,3 +11,4 @@ backend/*.egg-info/
 web/test-results/
 web/playwright-report/
 *.db
+.run/

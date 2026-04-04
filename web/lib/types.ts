@@ -2,6 +2,7 @@ export type ViewMode = "grid" | "list";
 export type SortMode = "newest" | "popular";
 export type Locale = "zh" | "en";
 export type ThemeName = "signal" | "ocean" | "forest" | "ember";
+export type DigestSectionKey = "news" | "papers" | "github" | "community";
 export type SourceFilter =
   | "all"
   | "github"
@@ -13,7 +14,7 @@ export type SourceFilter =
   | "anthropic"
   | "huggingface"
   | "x";
-export type FeedView = "feed" | "trending" | "recent" | "bookmarks";
+export type FeedView = "feed" | "trending" | "recent" | "bookmarks" | "digest";
 export type FeedSectionKey = "top-signals" | "news" | "papers" | "github" | "community";
 
 export type LocalizedText = {
@@ -85,6 +86,7 @@ export type DailyDigest = {
   digestDate: string;
   title: string;
   summary: string;
+  detailSummary: string;
   titleEn: string;
   titleZh: string;
   summaryEn: string;
@@ -92,14 +94,41 @@ export type DailyDigest = {
   highlights: string[];
   highlightsEn: string[];
   highlightsZh: string[];
+  sources: DailyDigestSource[];
+  sections: DailyDigestSection[];
   itemCount: number;
   sourceCount: number;
+};
+
+export type DailyDigestSource = {
+  key: string;
+  label: string;
+  count: number;
+};
+
+export type DailyDigestItem = {
+  id: string;
+  title: string;
+  summary: string;
+  source: string;
+  sourceLabel: string;
+  url: string;
+  publishedAt: string;
+};
+
+export type DailyDigestSection = {
+  key: DigestSectionKey;
+  title: string;
+  summary: string;
+  count: number;
+  items: DailyDigestItem[];
 };
 
 export type DailyDigestRecord = {
   digest_date: string;
   title: string;
   summary: string;
+  detail_summary: string;
   title_en: string;
   title_zh: string;
   summary_en: string;
@@ -107,6 +136,22 @@ export type DailyDigestRecord = {
   highlights: string[];
   highlights_en: string[];
   highlights_zh: string[];
+  sources: Array<{ key: string; label: string; count: number }>;
+  sections: Array<{
+    key: DigestSectionKey;
+    title: string;
+    summary: string;
+    count: number;
+    items: Array<{
+      id: string;
+      title: string;
+      summary: string;
+      source: string;
+      source_label: string;
+      url: string;
+      published_at: string;
+    }>;
+  }>;
   item_count: number;
   source_count: number;
 };

@@ -12,6 +12,7 @@ type FilterBarProps = {
   activeSort: SortMode;
   activeTheme: ThemeName;
   viewMode: ViewMode;
+  showFeedControls?: boolean;
   locale: Locale;
   onChangeSource: (next: SourceFilter) => void;
   onChangeSort: (next: SortMode) => void;
@@ -25,6 +26,7 @@ export default function FilterBar({
   activeSort,
   activeTheme,
   viewMode,
+  showFeedControls = true,
   locale,
   onChangeSource,
   onChangeSort,
@@ -53,36 +55,46 @@ export default function FilterBar({
 
   return (
     <div className="filter-bar">
-      <div className="toolbar-group">
-        {sourceOptions.map((option) => (
-          <button
-            className={`toolbar-pill${activeSource === option.value ? " active" : ""}`}
-            key={option.value}
-            onClick={() => onChangeSource(option.value)}
-            type="button"
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
-      <div className="toolbar-actions">
+      {showFeedControls ? (
         <div className="toolbar-group">
-          {sortOptions.map((option) => (
+          {sourceOptions.map((option) => (
             <button
-              className={`toolbar-pill${activeSort === option.value ? " active" : ""}`}
+              className={`toolbar-pill${activeSource === option.value ? " active" : ""}`}
               key={option.value}
-              onClick={() => onChangeSort(option.value)}
+              onClick={() => onChangeSource(option.value)}
               type="button"
             >
               {option.label}
             </button>
           ))}
         </div>
-        <ViewToggle
-          labels={{ grid: ui.grid, list: ui.list }}
-          value={viewMode}
-          onChange={onChangeView}
-        />
+      ) : (
+        <div className="toolbar-group toolbar-group-muted">
+          <span className="toolbar-label">{ui.dailyDigest}</span>
+        </div>
+      )}
+      <div className="toolbar-actions">
+        {showFeedControls ? (
+          <>
+            <div className="toolbar-group">
+              {sortOptions.map((option) => (
+                <button
+                  className={`toolbar-pill${activeSort === option.value ? " active" : ""}`}
+                  key={option.value}
+                  onClick={() => onChangeSort(option.value)}
+                  type="button"
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <ViewToggle
+              labels={{ grid: ui.grid, list: ui.list }}
+              value={viewMode}
+              onChange={onChangeView}
+            />
+          </>
+        ) : null}
         <div className="theme-toggle" role="group" aria-label={ui.themeLabel}>
           {THEME_OPTIONS.map((option) => (
             <button

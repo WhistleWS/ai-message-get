@@ -7,5 +7,5 @@ router = APIRouter()
 
 
 @router.get("/api/archive", response_model=FeedResponse)
-def get_archive(date: str) -> FeedResponse:
-    return FeedResponse(items=feed_service.list_by_date(date))
+def get_archive(date: str, lang: str = "zh") -> FeedResponse:
+    return FeedResponse(items=feed_service.list_by_date(date, lang=lang))

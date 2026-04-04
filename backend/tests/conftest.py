@@ -73,11 +73,17 @@ def populated_client(
     live_source_payloads: dict[str, list[dict]],
     monkeypatch: pytest.MonkeyPatch,
 ) -> TestClient:
-    from app.services.sources import arxiv, github, hackernews
+    from app.services.sources import anthropic_blog, arxiv, github, hackernews, huggingface_papers, linux_do, openai_blog, reddit, x
 
     monkeypatch.setattr(github, "fetch_github_items", lambda: live_source_payloads["github"])
     monkeypatch.setattr(arxiv, "fetch_arxiv_items", lambda: live_source_payloads["arxiv"])
     monkeypatch.setattr(hackernews, "fetch_hackernews_items", lambda: live_source_payloads["hackernews"])
+    monkeypatch.setattr(openai_blog, "fetch_openai_blog_items", lambda: [])
+    monkeypatch.setattr(anthropic_blog, "fetch_anthropic_blog_items", lambda: [])
+    monkeypatch.setattr(huggingface_papers, "fetch_huggingface_papers_items", lambda: [])
+    monkeypatch.setattr(linux_do, "fetch_linux_do_items", lambda: [])
+    monkeypatch.setattr(reddit, "fetch_reddit_items", lambda: [])
+    monkeypatch.setattr(x, "fetch_x_items", lambda: [])
 
     response = client.post("/api/feed/refresh")
     assert response.status_code == 200

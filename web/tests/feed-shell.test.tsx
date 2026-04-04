@@ -92,9 +92,33 @@ beforeEach(() => {
           title_zh: "每日 AI 摘要 · 2026-04-04",
           summary_en: "Collected 12 fresh signals across github, arxiv, and hackernews.",
           summary_zh: "今日共汇总 12 条新信号，重点来源包括 github、arxiv、hackernews。",
+          detail_summary: "今天的信号主要由 GitHub、ArXiv 和 Hacker News 共同驱动，GitHub 新项目和模型定价变化是两个最明显的焦点。",
           highlights: ["GitHub 热榜出现新的 agent 项目", "OpenAI 发布说明登上 HN"],
           highlights_en: ["A new agent project entered GitHub trending", "OpenAI release note lands on HN"],
           highlights_zh: ["GitHub 热榜出现新的 agent 项目", "OpenAI 发布说明登上 HN"],
+          sources: [
+            { key: "github", label: "GitHub 热榜", count: 4 },
+            { key: "arxiv", label: "ArXiv 论文", count: 3 }
+          ],
+          sections: [
+            {
+              key: "github",
+              title: "GitHub",
+              summary: "GitHub 方向今天集中在 agent 和工程化工具。",
+              count: 1,
+              items: [
+                {
+                  id: "gh-1",
+                  title: "GitHub 热榜出现新的 agent 项目",
+                  summary: "这个项目在热榜快速上升，围绕 agent workflow 展开。",
+                  source: "github",
+                  source_label: "GitHub 热榜",
+                  url: "https://github.com/example/repo",
+                  published_at: "2026-04-04T08:00:00"
+                }
+              ]
+            }
+          ],
           item_count: 12,
           source_count: 3
         })
@@ -241,11 +265,43 @@ it("shows source health from the status endpoint", async () => {
     await screen.findByText((_, node) => node?.textContent?.trim() === "1 / 2")
   ).toBeInTheDocument();
   expect(await screen.findByText("1 需要授权")).toBeInTheDocument();
-  expect(await screen.findByText("今日摘要")).toBeInTheDocument();
-  expect(await screen.findByText("GitHub 热榜出现新的 agent 项目")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "今日摘要" })).toBeInTheDocument();
+  expect(screen.queryByText("GitHub 热榜出现新的 agent 项目")).not.toBeInTheDocument();
   expect(screen.getByText("上次刷新")).toBeInTheDocument();
   expect(screen.getByText("最近运行")).toBeInTheDocument();
   expect(screen.getByText("scheduled")).toBeInTheDocument();
+});
+
+it("renders a dedicated digest page when the digest view is selected", async () => {
+  render(
+    <FeedShell
+      folders={[]}
+      initialDigest={null}
+      initialItems={[]}
+      initialStats={{
+        todayItems: 0,
+        totalItems: 0,
+        bookmarks: 0,
+        sources: 2
+      }}
+      initialQuery={{
+        q: "",
+        sort: "newest",
+        source: "all",
+        section: "all",
+        view: "digest",
+        bookmarked: false,
+        folder: "",
+        window: "all",
+        lang: "zh"
+      }}
+    />
+  );
+
+  expect(await screen.findByRole("heading", { name: "今日摘要" })).toBeInTheDocument();
+  expect(await screen.findByText("今日详细解读")).toBeInTheDocument();
+  expect(await screen.findByText("GitHub 方向今天集中在 agent 和工程化工具。")).toBeInTheDocument();
+  expect(screen.queryByText("上次刷新")).not.toBeInTheDocument();
 });
 
 it("explains why X is empty when auth is missing", async () => {

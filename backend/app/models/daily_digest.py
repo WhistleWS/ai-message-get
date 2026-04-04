@@ -16,6 +16,7 @@ class DailyDigest(Base):
     summary_zh: Mapped[str] = mapped_column(Text, nullable=False, default="")
     highlights_en: Mapped[str] = mapped_column(Text, nullable=False, default="")
     highlights_zh: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    item_ids: Mapped[str] = mapped_column(Text, nullable=False, default="")
     item_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     source_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=False), nullable=False)

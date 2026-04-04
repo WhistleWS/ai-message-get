@@ -9,6 +9,8 @@ def search(
     bookmarked: bool = False,
     folder: str | None = None,
     window: str | None = None,
+    section: str | None = None,
+    lang: str = "zh",
 ) -> list[ItemSchema]:
     return search_items(
         query,
@@ -17,4 +19,6 @@ def search(
         bookmarked=bookmarked,
         folder=folder,
         window=window,
+        section=section,
+        lang=lang,
     )

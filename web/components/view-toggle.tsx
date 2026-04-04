@@ -5,9 +5,17 @@ import type { ViewMode } from "@/lib/types";
 type ViewToggleProps = {
   value: ViewMode;
   onChange: (next: ViewMode) => void;
+  labels?: {
+    grid: string;
+    list: string;
+  };
 };
 
-export default function ViewToggle({ value, onChange }: ViewToggleProps) {
+export default function ViewToggle({
+  value,
+  onChange,
+  labels = { grid: "Grid", list: "List" }
+}: ViewToggleProps) {
   return (
     <div className="toolbar-group">
       <button
@@ -15,14 +23,14 @@ export default function ViewToggle({ value, onChange }: ViewToggleProps) {
         onClick={() => onChange("grid")}
         type="button"
       >
-        Grid
+        {labels.grid}
       </button>
       <button
         className={`toggle-button ${value === "list" ? "active" : ""}`}
         onClick={() => onChange("list")}
         type="button"
       >
-        List
+        {labels.list}
       </button>
     </div>
   );

@@ -6,6 +6,7 @@ export type UiCopy = {
   myFeed: string;
   trending: string;
   recent: string;
+  digest: string;
   bookmarks: string;
   sources: string;
   mySpace: string;
@@ -46,6 +47,11 @@ export type UiCopy = {
   sourceCoverage: string;
   dailyDigest: string;
   themeLabel: string;
+  digestDetailHeading: string;
+  digestTopSources: string;
+  digestHighlights: string;
+  digestSectionItems: string;
+  digestEmpty: string;
 };
 
 const UI_COPY: Record<Locale, UiCopy> = {
@@ -55,6 +61,7 @@ const UI_COPY: Record<Locale, UiCopy> = {
     myFeed: "我的订阅",
     trending: "热点",
     recent: "最近",
+    digest: "今日摘要",
     bookmarks: "收藏",
     sources: "来源",
     mySpace: "我的空间",
@@ -94,7 +101,12 @@ const UI_COPY: Record<Locale, UiCopy> = {
     signalCount: "条信号",
     sourceCoverage: "来源覆盖",
     dailyDigest: "今日摘要",
-    themeLabel: "主题"
+    themeLabel: "主题",
+    digestDetailHeading: "今日详细解读",
+    digestTopSources: "重点来源",
+    digestHighlights: "核心看点",
+    digestSectionItems: "今日条目",
+    digestEmpty: "今天还没有生成摘要，先执行一次拉新。"
   },
   en: {
     appName: "PULSE AI",
@@ -102,6 +114,7 @@ const UI_COPY: Record<Locale, UiCopy> = {
     myFeed: "My Feed",
     trending: "Trending",
     recent: "Recent",
+    digest: "Digest",
     bookmarks: "Bookmarks",
     sources: "Sources",
     mySpace: "My Space",
@@ -141,7 +154,12 @@ const UI_COPY: Record<Locale, UiCopy> = {
     signalCount: "signals",
     sourceCoverage: "Coverage",
     dailyDigest: "Daily digest",
-    themeLabel: "Theme"
+    themeLabel: "Theme",
+    digestDetailHeading: "Today's detailed readout",
+    digestTopSources: "Top sources",
+    digestHighlights: "Key takeaways",
+    digestSectionItems: "Today's items",
+    digestEmpty: "No digest has been generated yet. Run a refresh first."
   }
 };
 
@@ -287,6 +305,9 @@ export function getViewTitle(query: FeedQuery, locale: Locale): string {
   }
   if (query.view === "recent") {
     return copy.recent;
+  }
+  if (query.view === "digest") {
+    return copy.digest;
   }
   if (query.section && query.section !== "all") {
     return localizeText(getSectionCopy(query.section, locale).title, locale);

@@ -78,6 +78,7 @@ class DailyDigestResponse(BaseModel):
     digest_date: str
     title: str
     summary: str
+    detail_summary: str
     title_en: str
     title_zh: str
     summary_en: str
@@ -85,5 +86,7 @@ class DailyDigestResponse(BaseModel):
     highlights: list[str]
     highlights_en: list[str]
     highlights_zh: list[str]
+    sources: list[dict[str, str | int]]
+    sections: list[dict[str, object]]
     item_count: int
     source_count: int
