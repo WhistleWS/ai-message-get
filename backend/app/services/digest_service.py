@@ -98,6 +98,14 @@ SOURCE_LABELS = {
     "x": {"en": "X / Twitter", "zh": "X / Twitter"},
 }
 
+DIGEST_SECTION_ORDER = ["community", "github", "news", "papers"]
+DIGEST_SECTION_ITEM_LIMITS = {
+    "community": 6,
+    "github": 4,
+    "news": 5,
+    "papers": 3,
+}
+
 
 def _source_label(source: str, lang: str) -> str:
     labels = SOURCE_LABELS.get(source, {"en": source.replace("_", " ").title(), "zh": source.replace("_", " ").title()})
@@ -193,7 +201,7 @@ def _build_section_breakdown(items: list[Item], lang: str) -> list[dict[str, obj
         buckets.setdefault(item.section, []).append(item)
 
     sections: list[dict[str, object]] = []
-    for key in ["news", "papers", "github", "community"]:
+    for key in DIGEST_SECTION_ORDER:
         bucket = buckets.get(key, [])
         if not bucket:
             continue
@@ -211,7 +219,7 @@ def _build_section_breakdown(items: list[Item], lang: str) -> list[dict[str, obj
             )
 
         section_items = []
-        for item in bucket[:6]:
+        for item in bucket[: DIGEST_SECTION_ITEM_LIMITS.get(key, 6)]:
             projected = project_item(item, lang=lang)
             section_items.append(
                 {
