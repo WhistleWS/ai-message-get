@@ -5,6 +5,11 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RUN_DIR="$ROOT_DIR/.run"
 
+pid_for_port() {
+  local port="$1"
+  lsof -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null | head -n 1 || true
+}
+
 show_status() {
   local name="$1"
   local pid_file="$2"
@@ -17,7 +22,20 @@ show_status() {
       echo "$name: running (pid $pid, port $port)"
       return
     fi
+    local port_pid
+    port_pid="$(pid_for_port "$port")"
+    if [[ -n "$port_pid" ]]; then
+      echo "$name: running on port $port (pid file stale: $pid, active pid: $port_pid)"
+      return
+    fi
     echo "$name: stale pid file ($pid)"
+    return
+  fi
+
+  local port_pid
+  port_pid="$(pid_for_port "$port")"
+  if [[ -n "$port_pid" ]]; then
+    echo "$name: running on port $port (pid $port_pid, no pid file)"
     return
   fi
 
