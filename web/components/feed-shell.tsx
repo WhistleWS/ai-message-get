@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { bookmarkItem, fetchDailyDigest, fetchRefreshStatus, fetchSourceStatus, refreshFeed } from "@/lib/api";
 import { buildFeedSections } from "@/lib/feed";
 import { getSourceLabel, getUiCopy, getViewTitle, localizeText } from "@/lib/i18n";
+import { DEFAULT_THEME, readStoredTheme, writeStoredTheme } from "@/lib/themes";
 import type {
   DailyDigest,
   FeedItem,
@@ -20,6 +21,7 @@ import type {
   SourceHealthSummary,
   SourceStatusItem,
   SourceFilter,
+  ThemeName,
   ViewMode
 } from "@/lib/types";
 
@@ -228,6 +230,7 @@ export default function FeedShell({
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [refreshing, setRefreshing] = useState(false);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [theme, setTheme] = useState<ThemeName>(DEFAULT_THEME);
   const [refreshStatus, setRefreshStatus] = useState<RefreshStatus>(EMPTY_REFRESH_STATUS);
   const [sourceHealth, setSourceHealth] = useState<SourceHealthSummary>(EMPTY_SOURCE_HEALTH);
   const [sourceStatuses, setSourceStatuses] = useState<SourceStatusItem[]>([]);
@@ -257,6 +260,18 @@ export default function FeedShell({
     document.documentElement.lang = locale === "zh" ? "zh-Hans" : "en";
     document.title = `${ui.appName} · ${title}`;
   }, [locale, title, ui.appName]);
+
+  useEffect(() => {
+    const savedTheme = readStoredTheme();
+    if (savedTheme) {
+      setTheme(savedTheme);
+    }
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    writeStoredTheme(theme);
+  }, [theme]);
 
   useEffect(() => {
     setSavedIds(new Set(initialItems.filter((item) => item.bookmarked).map((item) => item.id)));
@@ -444,6 +459,7 @@ export default function FeedShell({
         <FilterBar
           activeSource={initialQuery.source}
           activeSort={initialQuery.sort}
+          activeTheme={theme}
           locale={locale}
           onChangeLocale={handleChangeLocale}
           onChangeSource={(source) => handleSelectSource(source)}
@@ -453,6 +469,7 @@ export default function FeedShell({
               view: initialQuery.view === "recent" && sort === "popular" ? "feed" : initialQuery.view
             })
           }
+          onChangeTheme={setTheme}
           onChangeView={setViewMode}
           viewMode={viewMode}
         />

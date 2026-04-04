@@ -1,6 +1,7 @@
 export type ViewMode = "grid" | "list";
 export type SortMode = "newest" | "popular";
 export type Locale = "zh" | "en";
+export type ThemeName = "signal" | "ocean" | "forest" | "ember";
 export type SourceFilter =
   | "all"
   | "github"

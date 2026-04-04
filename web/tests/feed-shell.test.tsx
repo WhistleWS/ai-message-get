@@ -15,6 +15,17 @@ vi.mock("next/navigation", () => ({
 beforeEach(() => {
   mockPush.mockReset();
   mockRefresh.mockReset();
+  const storage = new Map<string, string>();
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+      removeItem: (key: string) => storage.delete(key),
+      clear: () => storage.clear()
+    }
+  });
+  delete document.documentElement.dataset.theme;
   global.fetch = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.endsWith("/api/sources/status")) {
@@ -106,6 +117,40 @@ beforeEach(() => {
 
     throw new Error(`Unexpected fetch request: ${url}`);
   }) as typeof fetch;
+});
+
+it("persists the selected theme on the document root", async () => {
+  const user = userEvent.setup();
+
+  render(
+    <FeedShell
+      folders={[]}
+      initialDigest={null}
+      initialItems={[]}
+      initialStats={{
+        todayItems: 0,
+        totalItems: 0,
+        bookmarks: 0,
+        sources: 0
+      }}
+      initialQuery={{
+        q: "",
+        sort: "newest",
+        source: "all",
+        section: "all",
+        view: "feed",
+        bookmarked: false,
+        folder: "",
+        window: "all",
+        lang: "zh"
+      }}
+    />
+  );
+
+  await user.click(await screen.findByRole("button", { name: "主题 深海蓝" }));
+
+  expect(document.documentElement.dataset.theme).toBe("ocean");
+  expect(window.localStorage.getItem("pulse-theme")).toBe("ocean");
 });
 
 it("saves a card into the selected folder", async () => {

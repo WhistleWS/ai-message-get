@@ -45,6 +45,7 @@ export type UiCopy = {
   signalCount: string;
   sourceCoverage: string;
   dailyDigest: string;
+  themeLabel: string;
 };
 
 const UI_COPY: Record<Locale, UiCopy> = {
@@ -92,7 +93,8 @@ const UI_COPY: Record<Locale, UiCopy> = {
     whyItMatters: "上榜原因",
     signalCount: "条信号",
     sourceCoverage: "来源覆盖",
-    dailyDigest: "今日摘要"
+    dailyDigest: "今日摘要",
+    themeLabel: "主题"
   },
   en: {
     appName: "PULSE AI",
@@ -138,7 +140,8 @@ const UI_COPY: Record<Locale, UiCopy> = {
     whyItMatters: "Why it matters",
     signalCount: "signals",
     sourceCoverage: "Coverage",
-    dailyDigest: "Daily digest"
+    dailyDigest: "Daily digest",
+    themeLabel: "Theme"
   }
 };
 

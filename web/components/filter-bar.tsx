@@ -1,38 +1,56 @@
 import React from "react";
 
-import type { SortMode, SourceFilter, ViewMode } from "@/lib/types";
+import { getSourceLabel, getUiCopy } from "@/lib/i18n";
+import { THEME_OPTIONS } from "@/lib/themes";
+import type { SortMode, SourceFilter, ThemeName, ViewMode } from "@/lib/types";
 
 import ViewToggle from "@/components/view-toggle";
+import type { Locale } from "@/lib/types";
 
 type FilterBarProps = {
   activeSource: SourceFilter;
   activeSort: SortMode;
+  activeTheme: ThemeName;
   viewMode: ViewMode;
+  locale: Locale;
   onChangeSource: (next: SourceFilter) => void;
   onChangeSort: (next: SortMode) => void;
+  onChangeTheme: (next: ThemeName) => void;
   onChangeView: (next: ViewMode) => void;
+  onChangeLocale: (next: Locale) => void;
 };
-
-const sourceOptions: { label: string; value: SourceFilter }[] = [
-  { label: "All Sources", value: "all" },
-  { label: "GitHub", value: "github" },
-  { label: "ArXiv", value: "arxiv" },
-  { label: "Hacker News", value: "hackernews" }
-];
-
-const sortOptions: { label: string; value: SortMode }[] = [
-  { label: "Newest", value: "newest" },
-  { label: "Popular", value: "popular" }
-];
 
 export default function FilterBar({
   activeSource,
   activeSort,
+  activeTheme,
   viewMode,
+  locale,
   onChangeSource,
   onChangeSort,
-  onChangeView
+  onChangeTheme,
+  onChangeView,
+  onChangeLocale
 }: FilterBarProps) {
+  const ui = getUiCopy(locale);
+  const sourceOptions: { label: string; value: SourceFilter }[] = [
+    { label: ui.allSources, value: "all" },
+    { label: getSourceLabel("github", locale), value: "github" },
+    { label: getSourceLabel("arxiv", locale), value: "arxiv" },
+    { label: getSourceLabel("hackernews", locale), value: "hackernews" },
+    { label: getSourceLabel("openai", locale), value: "openai" },
+    { label: getSourceLabel("anthropic", locale), value: "anthropic" },
+    { label: getSourceLabel("huggingface", locale), value: "huggingface" },
+    { label: getSourceLabel("reddit", locale), value: "reddit" },
+    { label: getSourceLabel("linuxdo", locale), value: "linuxdo" },
+    { label: getSourceLabel("x", locale), value: "x" }
+  ];
+
+  const sortOptions: { label: string; value: SortMode }[] = [
+    { label: ui.newest, value: "newest" },
+    { label: ui.popular, value: "popular" }
+  ];
+
   return (
     <div className="filter-bar">
       <div className="toolbar-group">
@@ -60,7 +78,41 @@ export default function FilterBar({
             </button>
           ))}
         </div>
-        <ViewToggle value={viewMode} onChange={onChangeView} />
+        <ViewToggle
+          labels={{ grid: ui.grid, list: ui.list }}
+          value={viewMode}
+          onChange={onChangeView}
+        />
+        <div className="theme-toggle" role="group" aria-label={ui.themeLabel}>
+          {THEME_OPTIONS.map((option) => (
+            <button
+              aria-label={`${ui.themeLabel} ${option.label[locale]}`}
+              className={`theme-button${activeTheme === option.value ? " active" : ""}`}
+              key={option.value}
+              onClick={() => onChangeTheme(option.value)}
+              title={option.label[locale]}
+              type="button"
+            >
+              <span aria-hidden="true" className={option.dotClassName} />
+            </button>
+          ))}
+        </div>
+        <div className="language-toggle" role="group" aria-label={ui.languageLabel}>
+          <button
+            className={`toggle-button${locale === "zh" ? " active" : ""}`}
+            onClick={() => onChangeLocale("zh")}
+            type="button"
+          >
+            {ui.zh}
+          </button>
+          <button
+            className={`toggle-button${locale === "en" ? " active" : ""}`}
+            onClick={() => onChangeLocale("en")}
+            type="button"
+          >
+            {ui.en}
+          </button>
+        </div>
       </div>
     </div>
   );
