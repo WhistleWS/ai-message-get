@@ -3,7 +3,9 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-RUN_DIR="$ROOT_DIR/.run"
+RUN_DIR="${DEV_UP_RUN_DIR:-$ROOT_DIR/.run}"
+BACKEND_PORT="${DEV_UP_BACKEND_PORT:-8000}"
+WEB_PORT="${DEV_UP_WEB_PORT:-3000}"
 
 pid_for_port() {
   local port="$1"
@@ -61,5 +63,5 @@ stop_from_pid_file() {
   rm -f "$pid_file"
 }
 
-stop_from_pid_file "backend" "$RUN_DIR/api.pid" "8000"
-stop_from_pid_file "web" "$RUN_DIR/web.pid" "3000"
+stop_from_pid_file "backend" "$RUN_DIR/api.pid" "$BACKEND_PORT"
+stop_from_pid_file "web" "$RUN_DIR/web.pid" "$WEB_PORT"

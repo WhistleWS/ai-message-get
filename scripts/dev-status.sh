@@ -3,7 +3,9 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-RUN_DIR="$ROOT_DIR/.run"
+RUN_DIR="${DEV_UP_RUN_DIR:-$ROOT_DIR/.run}"
+BACKEND_PORT="${DEV_UP_BACKEND_PORT:-8000}"
+WEB_PORT="${DEV_UP_WEB_PORT:-3000}"
 
 pid_for_port() {
   local port="$1"
@@ -28,7 +30,8 @@ show_status() {
       echo "$name: running on port $port (pid file stale: $pid, active pid: $port_pid)"
       return
     fi
-    echo "$name: stale pid file ($pid)"
+    rm -f "$pid_file"
+    echo "$name: stopped"
     return
   fi
 
@@ -42,5 +45,5 @@ show_status() {
   echo "$name: stopped"
 }
 
-show_status "backend" "$RUN_DIR/api.pid" "8000"
-show_status "web" "$RUN_DIR/web.pid" "3000"
+show_status "backend" "$RUN_DIR/api.pid" "$BACKEND_PORT"
+show_status "web" "$RUN_DIR/web.pid" "$WEB_PORT"
