@@ -113,5 +113,6 @@ describe("buildFeedSections", () => {
       .find((item) => item.relatedSources?.some((source) => source.en === "Hacker News"));
     expect(clusteredNews?.section).toBe("news");
     expect(clusteredNews?.rankingReasons?.some((reason) => reason.en === "Cross-source momentum")).toBe(true);
+    expect(clusteredNews?.supportingLinks?.some((entry) => entry.label.en === "Hacker News")).toBe(true);
   });
 });

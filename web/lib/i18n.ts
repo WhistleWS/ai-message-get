@@ -43,6 +43,7 @@ export type UiCopy = {
   bookmarkCount: string;
   whyItMatters: string;
   signalCount: string;
+  sourceCoverage: string;
 };
 
 const UI_COPY: Record<Locale, UiCopy> = {
@@ -88,7 +89,8 @@ const UI_COPY: Record<Locale, UiCopy> = {
     sourceCount: "来源数",
     bookmarkCount: "收藏数",
     whyItMatters: "上榜原因",
-    signalCount: "条信号"
+    signalCount: "条信号",
+    sourceCoverage: "来源覆盖"
   },
   en: {
     appName: "PULSE AI",
@@ -132,7 +134,8 @@ const UI_COPY: Record<Locale, UiCopy> = {
     sourceCount: "Sources",
     bookmarkCount: "Bookmarks",
     whyItMatters: "Why it matters",
-    signalCount: "signals"
+    signalCount: "signals",
+    sourceCoverage: "Coverage"
   }
 };
 

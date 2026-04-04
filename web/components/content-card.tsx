@@ -39,6 +39,12 @@ export default function ContentCard({
   const timestamp = localizeText(item.timestamp, locale);
   const relatedSources = item.relatedSources?.map((label) => localizeText(label, locale)) ?? [];
   const rankingReasons = item.rankingReasons?.map((reason) => localizeText(reason, locale)) ?? [];
+  const supportingLinks =
+    item.supportingLinks?.map((entry) => ({
+      label: localizeText(entry.label, locale),
+      title: localizeText(entry.title, locale),
+      url: entry.url
+    })) ?? [];
   const hasStoryMeta = (item.supportingCount ?? 1) > 1 || relatedSources.length > 1 || rankingReasons.length > 0;
 
   return (
@@ -103,6 +109,25 @@ export default function ContentCard({
                   <span className="tag-chip" key={reason}>
                     {reason}
                   </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          {supportingLinks.length > 0 ? (
+            <div className="story-reasons">
+              <span className="story-reasons-label">{ui.sourceCoverage}</span>
+              <div className="coverage-links">
+                {supportingLinks.map((entry) => (
+                  <a
+                    className="coverage-link"
+                    href={entry.url}
+                    key={`${entry.label}-${entry.url}`}
+                    rel="noreferrer"
+                    target="_blank"
+                    title={entry.title}
+                  >
+                    {entry.label}
+                  </a>
                 ))}
               </div>
             </div>

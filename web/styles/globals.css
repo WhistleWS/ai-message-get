@@ -942,6 +942,28 @@ a {
   color: var(--text-muted);
 }
 
+.coverage-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.coverage-link {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  transition: all 150ms ease;
+}
+
+.coverage-link:hover {
+  border-color: var(--accent-amber);
+  color: var(--accent-amber);
+  background: var(--accent-amber-soft);
+}
+
 .card-footer {
   display: flex;
   justify-content: space-between;

@@ -37,6 +37,11 @@ export type FeedItem = {
   supportingCount?: number;
   relatedSources?: LocalizedText[];
   rankingReasons?: LocalizedText[];
+  supportingLinks?: Array<{
+    label: LocalizedText;
+    title: LocalizedText;
+    url: string;
+  }>;
 };
 
 export type FeedItemRecord = {

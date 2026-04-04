@@ -170,6 +170,14 @@ function projectCluster(cluster: FeedCluster): FeedItem {
   const tags = uniqueByKey(cluster.items.flatMap((item) => item.tags), (tag) => tag).slice(0, 5);
   const reasons = buildRankingReasons(cluster.items);
   const supportingCount = cluster.items.length;
+  const supportingLinks = cluster.items
+    .filter((item) => item.id !== lead.id)
+    .slice(0, 4)
+    .map((item) => ({
+      label: item.sourceLabel,
+      title: item.title,
+      url: item.url
+    }));
 
   return {
     ...lead,
@@ -179,6 +187,7 @@ function projectCluster(cluster: FeedCluster): FeedItem {
     supportingCount,
     relatedSources,
     rankingReasons: reasons,
+    supportingLinks,
     tags
   };
 }

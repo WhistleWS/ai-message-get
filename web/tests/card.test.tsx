@@ -31,6 +31,18 @@ it("renders a bilingual content card with bookmark action", () => {
         rankingReasons: [
           { en: "Cross-source momentum", zh: "多源共振" },
           { en: "High engagement", zh: "社区热度高" }
+        ],
+        supportingLinks: [
+          {
+            label: { en: "Hacker News", zh: "黑客新闻" },
+            title: { en: "HN discussion", zh: "HN 讨论" },
+            url: "https://news.ycombinator.com/item?id=1"
+          },
+          {
+            label: { en: "Reddit", zh: "Reddit" },
+            title: { en: "Reddit thread", zh: "Reddit 讨论串" },
+            url: "https://reddit.com/r/LocalLLaMA/comments/1"
+          }
         ]
       }}
       locale="zh"
@@ -45,4 +57,9 @@ it("renders a bilingual content card with bookmark action", () => {
   expect(screen.getByText("3 条信号")).toBeInTheDocument();
   expect(screen.getByText("上榜原因")).toBeInTheDocument();
   expect(screen.getByText("多源共振")).toBeInTheDocument();
+  expect(screen.getByText("来源覆盖")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "黑客新闻" })).toHaveAttribute(
+    "href",
+    "https://news.ycombinator.com/item?id=1"
+  );
 });
