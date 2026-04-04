@@ -1,3 +1,5 @@
+import pytest
+
 from app.services.ingest import ingest_item
 from app.services.sources.registry import SourceRegistry
 
@@ -9,6 +11,24 @@ class FakeSummaryProvider:
     def summarize(self, title: str, content: str) -> str:
         self.calls += 1
         return f"summary::{title}"
+
+
+@pytest.fixture(autouse=True)
+def init_test_database(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    database_path = tmp_path / "ingest-test.db"
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{database_path}")
+
+    from app.core.config import get_settings
+    from app.core.db import init_db, reset_db_state
+
+    get_settings.cache_clear()
+    reset_db_state()
+    init_db()
+
+    yield
+
+    reset_db_state()
+    get_settings.cache_clear()
 
 
 def test_ingest_uses_summary_for_papers() -> None:

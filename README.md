@@ -17,6 +17,31 @@ A local-first AI signal board that aggregates news, papers, and GitHub trends in
 3. Visit `http://localhost:3000` for the web UI.
 4. Visit `http://localhost:8000/docs` for API docs.
 
+## One-Command Local Run
+
+Run the local SQLite-backed stack without Docker:
+
+```bash
+./scripts/dev-up.sh
+```
+
+Check status:
+
+```bash
+./scripts/dev-status.sh
+```
+
+Stop both services:
+
+```bash
+./scripts/dev-down.sh
+```
+
+Logs are written to:
+
+- `.run/api.log`
+- `.run/web.log`
+
 ## Verification
 
 - Backend: `cd backend && python3 -m pytest`

@@ -1,11 +1,15 @@
 from datetime import UTC, datetime
 from typing import Any
 
+from app.services import feed_service
 from app.services.llm.provider import SummaryProvider
 from app.services.sources.registry import SourceRegistry
 
 
 def normalize(raw: dict[str, Any]) -> dict[str, Any]:
+    published_at = raw.get("published_at", datetime.now(UTC))
+    if isinstance(published_at, (int, float)):
+        published_at = datetime.fromtimestamp(published_at, tz=UTC).isoformat()
     return {
         "id": raw["id"],
         "title": raw["title"],
@@ -14,7 +18,8 @@ def normalize(raw: dict[str, Any]) -> dict[str, Any]:
         "source": raw["source"],
         "category": raw["category"],
         "url": raw["url"],
-        "published_at": raw.get("published_at", datetime.now(UTC).isoformat()),
+        "score": raw.get("score", 0),
+        "published_at": published_at,
     }
 
 
@@ -23,6 +28,8 @@ def should_summarize(item: dict[str, Any]) -> bool:
 
 
 def persist(item: dict[str, Any]) -> dict[str, Any]:
+    # 这里把 normalize 后的数据落到统一 items 表，前端和检索都只读这一层。
+    feed_service.upsert_items([item])
     return item
 
 

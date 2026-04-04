@@ -1,0 +1,32 @@
+
+> ai-github-pulse-web@0.1.0 dev /Users/whistle/Desktop/cws/vue2.0/ai-message-get/web
+> next dev --hostname 127.0.0.1 --port 3000
+
+   ▲ Next.js 15.5.14
+   - Local:        http://127.0.0.1:3000
+   - Network:      http://127.0.0.1:3000
+
+ ✓ Starting...
+ ✓ Ready in 4.9s
+ ○ Compiling / ...
+ ✓ Compiled / in 998ms (547 modules)
+ GET / 200 in 1501ms
+ ✓ Compiled /archive/[date] in 410ms (553 modules)
+ GET /archive/2026-04-02 200 in 1114ms
+ GET / 200 in 164ms
+ GET /?view=trending&sort=popular 200 in 43ms
+ GET /?view=recent&sort=newest&window=recent 200 in 53ms
+ GET /?view=trending&sort=popular 200 in 38ms
+ GET /?sort=newest 200 in 77ms
+ GET /?view=trending&sort=popular 200 in 62ms
+ GET /?view=recent&sort=newest&window=recent 200 in 48ms
+ GET /?view=trending&sort=popular 200 in 52ms
+ GET /?view=recent&sort=newest&window=recent 200 in 100ms
+ GET /?view=trending&sort=popular 200 in 78ms
+ GET /?sort=newest 200 in 52ms
+ GET /?view=trending&sort=popular 200 in 133ms
+ GET /?view=recent&sort=newest&window=recent 200 in 48ms
+ GET /?view=recent&sort=popular&window=recent 200 in 51ms
+ GET /?view=recent&sort=newest&window=recent 200 in 49ms
+ GET /?sort=newest 200 in 86ms
+ GET /?q=openclaw&sort=newest 200 in 60ms

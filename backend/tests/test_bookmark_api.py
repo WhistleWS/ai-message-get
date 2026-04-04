@@ -1,12 +1,8 @@
 from fastapi.testclient import TestClient
 
-from app.main import app
 
-
-def test_bookmark_persists_folder_assignment() -> None:
-    client = TestClient(app)
-
-    response = client.post("/api/bookmarks/gh-trending-1?folder=LLM")
+def test_bookmark_persists_folder_assignment(populated_client: TestClient) -> None:
+    response = populated_client.post("/api/bookmarks/gh-trending-1?folder=LLM")
 
     assert response.status_code == 200
     payload = response.json()

@@ -1,31 +1,119 @@
-import type { FeedItem } from "@/lib/types";
+import type {
+  FeedItem,
+  FeedItemRecord,
+  FolderSummary,
+  FeedQuery,
+  FeedStats,
+  FeedStatsRecord
+} from "@/lib/types";
 
-export const feedItems: FeedItem[] = [
-  {
-    id: "paper-1",
-    source: "ArXiv",
-    title: "Scaling laws for agent memory",
-    summary: "AI 摘要：研究长期记忆代理在成本与稳定性之间的折中。",
-    tags: ["LLM", "Memory"],
-    meta: "234 citations",
-    timestamp: "2h ago"
-  },
-  {
-    id: "news-1",
-    source: "AI News",
-    title: "Model launches worth reading, not just scrolling",
-    summary: "AI 摘要：只保留真正影响模型迭代节奏的发布与定价变动。",
-    tags: ["OpenAI", "Pricing"],
-    meta: "Editorial brief",
-    timestamp: "5h ago"
-  },
-  {
-    id: "github-1",
-    source: "GitHub",
-    title: "FluxTrace turns observability into a faster agent loop",
-    summary: "AI 摘要：本周趋势仓库更偏基础设施与代理调试工具链。",
-    tags: ["Tooling", "Agents"],
-    meta: "1.2k stars",
-    timestamp: "7h ago"
+const DEFAULT_API_BASE_URL = "http://127.0.0.1:8000";
+
+export function resolveApiBaseUrl(): string {
+  if (typeof window === "undefined") {
+    return process.env.API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? DEFAULT_API_BASE_URL;
   }
-];
+  return process.env.NEXT_PUBLIC_API_BASE_URL ?? DEFAULT_API_BASE_URL;
+}
+
+function formatRelativeTime(isoDate: string): string {
+  const now = Date.now();
+  const target = new Date(isoDate).getTime();
+  const diffMinutes = Math.round((target - now) / (1000 * 60));
+  const absolute = Math.abs(diffMinutes);
+  const formatter = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+
+  if (absolute < 60) {
+    return formatter.format(diffMinutes, "minute");
+  }
+
+  const diffHours = Math.round(diffMinutes / 60);
+  if (Math.abs(diffHours) < 24) {
+    return formatter.format(diffHours, "hour");
+  }
+
+  const diffDays = Math.round(diffHours / 24);
+  return formatter.format(diffDays, "day");
+}
+
+export function mapBackendItem(item: FeedItemRecord): FeedItem {
+  return {
+    id: item.id,
+    source: item.source === "hackernews" ? "Hacker News" : item.source.toUpperCase(),
+    title: item.title,
+    summary: item.summary,
+    tags: [item.source, item.category],
+    meta: item.score > 0 ? `${item.score} score` : item.category,
+    timestamp: formatRelativeTime(item.published_at),
+    publishedAt: item.published_at,
+    url: item.url,
+    bookmarked: false
+  };
+}
+
+async function fetchJson<T>(path: string): Promise<T> {
+  const response = await fetch(`${resolveApiBaseUrl()}${path}`, {
+    cache: "no-store"
+  });
+  if (!response.ok) {
+    throw new Error(`Request failed for ${path}: ${response.status}`);
+  }
+  return response.json() as Promise<T>;
+}
+
+export async function fetchFeed(query: FeedQuery): Promise<FeedItem[]> {
+  const params = new URLSearchParams();
+  if (query.source && query.source !== "all") {
+    params.set("source", query.source);
+  }
+  params.set("sort", query.sort ?? "newest");
+  if (query.bookmarked) {
+    params.set("bookmarked", "true");
+  }
+  if (query.folder) {
+    params.set("folder", query.folder);
+  }
+  if (query.window && query.window !== "all") {
+    params.set("window", query.window);
+  }
+
+  const route = query.q?.trim()
+    ? `/api/search?q=${encodeURIComponent(query.q.trim())}&${params.toString()}`
+    : `/api/feed?${params.toString()}`;
+  const payload = await fetchJson<{ items: FeedItemRecord[] }>(route);
+  return payload.items.map(mapBackendItem);
+}
+
+export async function fetchArchive(date: string): Promise<FeedItem[]> {
+  const payload = await fetchJson<{ items: FeedItemRecord[] }>(
+    `/api/archive?date=${encodeURIComponent(date)}`
+  );
+  return payload.items.map(mapBackendItem);
+}
+
+export async function fetchStats(): Promise<FeedStats> {
+  const payload = await fetchJson<FeedStatsRecord>("/api/stats");
+  return {
+    todayItems: payload.today_items,
+    totalItems: payload.total_items,
+    bookmarks: payload.bookmarks,
+    sources: payload.sources
+  };
+}
+
+export async function fetchFolders(): Promise<FolderSummary[]> {
+  const payload = await fetchJson<{ folders: FolderSummary[] }>("/api/folders");
+  return payload.folders;
+}
+
+export async function bookmarkItem(itemId: string, folder = "Inbox"): Promise<void> {
+  const response = await fetch(
+    `${resolveApiBaseUrl()}/api/bookmarks/${encodeURIComponent(itemId)}?folder=${encodeURIComponent(folder)}`,
+    {
+      method: "POST"
+    }
+  );
+  if (!response.ok) {
+    throw new Error(`Bookmark request failed: ${response.status}`);
+  }
+}

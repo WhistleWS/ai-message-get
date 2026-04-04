@@ -9,12 +9,21 @@ type ViewToggleProps = {
 
 export default function ViewToggle({ value, onChange }: ViewToggleProps) {
   return (
-    <button
-      className="toggle-button"
-      onClick={() => onChange(value === "grid" ? "list" : "grid")}
-      type="button"
-    >
-      {value === "grid" ? "Grid" : "List"}
-    </button>
+    <div className="toolbar-group">
+      <button
+        className={`toggle-button ${value === "grid" ? "active" : ""}`}
+        onClick={() => onChange("grid")}
+        type="button"
+      >
+        Grid
+      </button>
+      <button
+        className={`toggle-button ${value === "list" ? "active" : ""}`}
+        onClick={() => onChange("list")}
+        type="button"
+      >
+        List
+      </button>
+    </div>
   );
 }

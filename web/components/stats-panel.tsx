@@ -1,20 +1,28 @@
 import React from "react";
 
-export default function StatsPanel() {
+import type { FeedStats } from "@/lib/types";
+
+type StatsPanelProps = {
+  stats: FeedStats;
+};
+
+export default function StatsPanel({ stats }: StatsPanelProps) {
   return (
     <section className="stats-panel">
       <div>
-        <p className="panel-title">Stats</p>
-        <strong>Read 12 / 45</strong>
+        <p className="panel-title">Today</p>
+        <strong>
+          {stats.todayItems} / {stats.totalItems}
+        </strong>
       </div>
       <div className="stats-grid">
         <div>
-          <span>API Cost</span>
-          <strong>$0.05/day</strong>
+          <span>Sources</span>
+          <strong>{stats.sources}</strong>
         </div>
         <div>
           <span>Bookmarks</span>
-          <strong>18 items</strong>
+          <strong>{stats.bookmarks}</strong>
         </div>
       </div>
     </section>

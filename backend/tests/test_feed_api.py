@@ -1,14 +1,79 @@
 from fastapi.testclient import TestClient
 
-from app.main import app
 
-
-def test_feed_filters_by_source() -> None:
-    client = TestClient(app)
-
-    response = client.get("/api/feed?source=github")
+def test_feed_filters_by_source(populated_client: TestClient) -> None:
+    response = populated_client.get("/api/feed?source=github")
 
     assert response.status_code == 200
     items = response.json()["items"]
-    assert len(items) > 0
-    assert all(item["source"] == "github" for item in items)
+    assert len(items) == 1
+    assert items[0]["id"] == "gh-trending-1"
+    assert items[0]["source"] == "github"
+
+
+def test_stats_report_real_counts(populated_client: TestClient) -> None:
+    populated_client.post("/api/bookmarks/gh-trending-1?folder=LLM")
+
+    response = populated_client.get("/api/stats")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["total_items"] == 3
+    assert payload["bookmarks"] == 1
+    assert payload["sources"] == 3
+
+
+def test_feed_filters_bookmarks_and_folder(populated_client: TestClient) -> None:
+    populated_client.post("/api/bookmarks/gh-trending-1?folder=LLM")
+
+    bookmarks = populated_client.get("/api/feed?bookmarked=true")
+    folder = populated_client.get("/api/feed?folder=LLM")
+
+    assert bookmarks.status_code == 200
+    assert [item["id"] for item in bookmarks.json()["items"]] == ["gh-trending-1"]
+    assert folder.status_code == 200
+    assert [item["id"] for item in folder.json()["items"]] == ["gh-trending-1"]
+
+
+def test_feed_recent_window_only_returns_fresh_items(client: TestClient, monkeypatch) -> None:
+    from app.services.sources import arxiv, github, hackernews
+
+    monkeypatch.setattr(
+        github,
+        "fetch_github_items",
+        lambda: [
+            {
+                "id": "gh-now",
+                "title": "Fresh repo",
+                "content": "Still hot",
+                "source": "github",
+                "category": "repository",
+                "url": "https://github.com/example/fresh",
+                "score": 10,
+                "published_at": "2099-01-01T10:00:00",
+            }
+        ],
+    )
+    monkeypatch.setattr(
+        arxiv,
+        "fetch_arxiv_items",
+        lambda: [
+            {
+                "id": "arxiv-old",
+                "title": "Old paper",
+                "content": "Out of window",
+                "source": "arxiv",
+                "category": "paper",
+                "url": "https://arxiv.org/abs/old",
+                "score": 0,
+                "published_at": "2020-01-01T10:00:00",
+            }
+        ],
+    )
+    monkeypatch.setattr(hackernews, "fetch_hackernews_items", lambda: [])
+    client.post("/api/feed/refresh")
+
+    response = client.get("/api/feed?window=recent")
+
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()["items"]] == ["gh-now"]

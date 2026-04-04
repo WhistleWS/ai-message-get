@@ -1,48 +1,46 @@
-"use client";
-
 import React from "react";
-import { useState } from "react";
 
-import ContentCard from "@/components/content-card";
-import FilterBar from "@/components/filter-bar";
-import Header from "@/components/header";
-import Sidebar from "@/components/sidebar";
-import StatsPanel from "@/components/stats-panel";
-import { feedItems } from "@/lib/api";
-import type { ViewMode } from "@/lib/types";
+import FeedShell from "@/components/feed-shell";
+import { fetchFeed, fetchFolders, fetchStats } from "@/lib/api";
+import type { FeedQuery, FeedView, SortMode, SourceFilter } from "@/lib/types";
 
-export default function HomePage() {
-  const [viewMode, setViewMode] = useState<ViewMode>("grid");
+type HomePageProps = {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
 
-  return (
-    <main className="shell">
-      <Sidebar />
+function normalizeQuery(params: Record<string, string | string[] | undefined>): Required<FeedQuery> {
+  const q = typeof params.q === "string" ? params.q : "";
+  const sort = params.sort === "popular" ? "popular" : "newest";
+  const sourceValues: SourceFilter[] = ["all", "github", "arxiv", "hackernews"];
+  const sourceParam = typeof params.source === "string" ? params.source : "all";
+  const source = sourceValues.includes(sourceParam as SourceFilter)
+    ? (sourceParam as SourceFilter)
+    : "all";
+  const viewValues: FeedView[] = ["feed", "trending", "recent", "bookmarks"];
+  const viewParam = typeof params.view === "string" ? params.view : "feed";
+  const view = viewValues.includes(viewParam as FeedView)
+    ? (viewParam as FeedView)
+    : "feed";
+  const bookmarked = params.bookmarked === "true";
+  const folder = typeof params.folder === "string" ? params.folder : "";
+  const window = params.window === "recent" ? "recent" : "all";
 
-      <section className="content">
-        <Header />
-        <FilterBar onChange={setViewMode} value={viewMode} />
+  return { q, sort: sort as SortMode, source, view, bookmarked, folder, window };
+}
 
-        <section className="content-meta">
-          <StatsPanel />
-          <a className="archive-link" href="/archive/2026-03-31">
-            Open archive snapshot
-          </a>
-        </section>
+export default async function HomePage({ searchParams }: HomePageProps) {
+  const resolvedParams = searchParams ? await searchParams : {};
+  const query = normalizeQuery(resolvedParams);
+  const [items, stats, folders] = await Promise.all([
+    fetchFeed(query).catch(() => []),
+    fetchStats().catch(() => ({
+      todayItems: 0,
+      totalItems: 0,
+      bookmarks: 0,
+      sources: 0
+    })),
+    fetchFolders().catch(() => [])
+  ]);
 
-        <div className={viewMode === "grid" ? "card-grid" : "card-list"}>
-          {feedItems.map((item) => (
-            <ContentCard
-              key={item.id}
-              meta={item.meta}
-              source={item.source}
-              summary={item.summary}
-              tags={item.tags}
-              timestamp={item.timestamp}
-              title={item.title}
-            />
-          ))}
-        </div>
-      </section>
-    </main>
-  );
+  return <FeedShell folders={folders} initialItems={items} initialQuery={query} initialStats={stats} />;
 }
