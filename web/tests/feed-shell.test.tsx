@@ -170,11 +170,43 @@ it("shows source health from the status endpoint", async () => {
   );
 
   expect(await screen.findByText("来源健康")).toBeInTheDocument();
-  expect(screen.getByText("1 / 2")).toBeInTheDocument();
-  expect(screen.getByText("1 需要授权")).toBeInTheDocument();
+  expect(
+    await screen.findByText((_, node) => node?.textContent?.trim() === "1 / 2")
+  ).toBeInTheDocument();
+  expect(await screen.findByText("1 需要授权")).toBeInTheDocument();
   expect(screen.getByText("上次刷新")).toBeInTheDocument();
   expect(screen.getByText("最近运行")).toBeInTheDocument();
   expect(screen.getByText("scheduled")).toBeInTheDocument();
+});
+
+it("explains why X is empty when auth is missing", async () => {
+  render(
+    <FeedShell
+      folders={[]}
+      initialItems={[]}
+      initialStats={{
+        todayItems: 0,
+        totalItems: 0,
+        bookmarks: 0,
+        sources: 2
+      }}
+      initialQuery={{
+        q: "",
+        sort: "newest",
+        source: "x",
+        section: "all",
+        view: "feed",
+        bookmarked: false,
+        folder: "",
+        window: "all",
+        lang: "zh"
+      }}
+    />
+  );
+
+  expect(
+    await screen.findByText("X / Twitter 需要先配置 X_BEARER_TOKEN 才能拉取实时内容。")
+  ).toBeInTheDocument();
 });
 
 it("refreshes the feed from the top chrome", async () => {
@@ -298,7 +330,7 @@ it("navigates from sources and folders", async () => {
     />
   );
 
-  await user.click(screen.getAllByRole("button", { name: "GitHub 源" })[0]);
+  await user.click(screen.getAllByRole("button", { name: "GitHub 热榜" })[0]);
   await user.click(screen.getByRole("button", { name: "收藏" }));
   await user.click(screen.getByRole("button", { name: "LLM" }));
 

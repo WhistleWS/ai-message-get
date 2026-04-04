@@ -226,7 +226,7 @@ const SECTION_COPY: Record<
 };
 
 const SOURCE_LABELS: Record<string, LocalizedText> = {
-  github: { en: "GitHub", zh: "GitHub 源" },
+  github: { en: "GitHub Trending", zh: "GitHub 热榜" },
   arxiv: { en: "ArXiv Papers", zh: "ArXiv 论文" },
   hackernews: { en: "Hacker News", zh: "黑客新闻" },
   reddit: { en: "Reddit", zh: "Reddit" },
