@@ -2,13 +2,18 @@ from __future__ import annotations
 
 from collections import Counter
 from datetime import UTC, date, datetime
+import json
 from typing import Any
 from zoneinfo import ZoneInfo
+
+from sqlalchemy import select
 
 from app.core.config import get_settings
 from app.core.db import get_session_factory
 from app.models.daily_digest import DailyDigest
+from app.models.item import Item
 from app.schemas.feed import DailyDigestResponse
+from app.services.sections import SECTION_TITLES, project_item
 
 
 def _get_value(item: dict[str, Any], key: str, default: Any = None) -> Any:
@@ -80,6 +85,174 @@ def _build_summary(items: list[dict[str, Any]], digest_date: date) -> dict[str, 
     }
 
 
+SOURCE_LABELS = {
+    "github": {"en": "GitHub Trending", "zh": "GitHub 热榜"},
+    "arxiv": {"en": "ArXiv Papers", "zh": "ArXiv 论文"},
+    "hackernews": {"en": "Hacker News", "zh": "黑客新闻"},
+    "reddit": {"en": "Reddit", "zh": "Reddit"},
+    "linux_do": {"en": "Linux.do", "zh": "Linux.do"},
+    "linuxdo": {"en": "Linux.do", "zh": "Linux.do"},
+    "openai_blog": {"en": "OpenAI Blog", "zh": "OpenAI 博客"},
+    "anthropic_blog": {"en": "Anthropic Blog", "zh": "Anthropic 博客"},
+    "huggingface_papers": {"en": "Hugging Face", "zh": "Hugging Face"},
+    "x": {"en": "X / Twitter", "zh": "X / Twitter"},
+}
+
+
+def _source_label(source: str, lang: str) -> str:
+    labels = SOURCE_LABELS.get(source, {"en": source.replace("_", " ").title(), "zh": source.replace("_", " ").title()})
+    return labels["en" if lang == "en" else "zh"]
+
+
+def _normalize_digest_text(value: str) -> str:
+    return " ".join(value.strip().split())
+
+
+def _strip_summary_prefix(value: str) -> str:
+    normalized = _normalize_digest_text(value)
+    for prefix in ("中文摘要：", "中文摘要:", "English summary:", "English summary："):
+        if normalized.startswith(prefix):
+            return normalized[len(prefix) :].strip()
+    return normalized
+
+
+def _compact_digest_text(value: str, lang: str, limit: int) -> str:
+    normalized = _strip_summary_prefix(value)
+    if len(normalized) <= limit:
+        return normalized
+
+    punctuation = "。！？；.!?;"
+    normalized_for_split = normalized.replace("；", "。").replace(";", ".")
+    clauses = [part.strip() for part in normalized_for_split.replace("?", ".").replace("!", ".").split("。") if part.strip()]
+    assembled = ""
+    for clause in clauses:
+        candidate = f"{assembled}。{clause}" if assembled and lang == "zh" else f"{assembled}. {clause}" if assembled else clause
+        if len(candidate) > limit:
+            break
+        assembled = candidate
+    if assembled:
+        terminal = "。" if lang == "zh" else "."
+        if assembled.endswith(tuple(punctuation)):
+            return assembled[:limit]
+        if len(assembled) >= limit:
+            return assembled[:limit]
+        return f"{assembled[: limit - 1]}{terminal}"
+
+    separators = "，、, "
+    clipped = normalized[: limit - 1].rstrip(separators).strip()
+    if not clipped:
+        clipped = normalized[: limit - 1].strip()
+    terminal = "。" if lang == "zh" else "."
+    return clipped if clipped.endswith(tuple(punctuation)) else f"{clipped}{terminal}"
+
+
+def _build_digest_item_summary(title: str, summary: str, content: str, lang: str) -> str:
+    base = summary or content or title
+    limit = 48 if lang == "zh" else 96
+    return _compact_digest_text(base, lang=lang, limit=limit)
+
+
+def _build_detail_summary(items: list[Item], lang: str) -> str:
+    sections = Counter(item.section for item in items)
+    sources = Counter(item.source for item in items)
+    top_titles = [project_item(item, lang=lang)["title"] for item in items[:3]]
+    if lang == "en":
+        return (
+            f"Today moved through {len(sections)} active lanes and {len(sources)} live sources. "
+            f"The strongest themes came from {', '.join(name for name, _ in sections.most_common(2)) or 'mixed coverage'}, "
+            f"with standout items including {', '.join(top_titles) or 'the latest AI signals'}."
+        )
+    return (
+        f"今天的新增内容覆盖了 {len(sections)} 个主要分区、{len(sources)} 个活跃来源。"
+        f"最突出的方向集中在 {'、'.join(name for name, _ in sections.most_common(2)) or '混合内容'}，"
+        f"代表性条目包括 {'、'.join(top_titles) or '今天的 AI 新信号'}。"
+    )
+
+
+def _build_source_breakdown(items: list[Item], lang: str) -> list[dict[str, str | int]]:
+    counts = Counter(item.source for item in items)
+    return [
+        {"key": source, "label": _source_label(source, lang), "count": count}
+        for source, count in counts.most_common()
+    ]
+
+
+def _section_title(section: str, lang: str) -> str:
+    titles = SECTION_TITLES.get(section, {"en": section.title(), "zh": section.title()})
+    return titles["en" if lang == "en" else "zh"]
+
+
+def _build_section_breakdown(items: list[Item], lang: str) -> list[dict[str, object]]:
+    buckets: dict[str, list[Item]] = {}
+    for item in items:
+        buckets.setdefault(item.section, []).append(item)
+
+    sections: list[dict[str, object]] = []
+    for key in ["news", "papers", "github", "community"]:
+        bucket = buckets.get(key, [])
+        if not bucket:
+            continue
+
+        top_sources = Counter(item.source for item in bucket).most_common(2)
+        if lang == "en":
+            summary = (
+                f"{_section_title(key, lang)} contributed {len(bucket)} items, led by "
+                f"{', '.join(_source_label(source, lang) for source, _ in top_sources) or 'today’s main feeds'}."
+            )
+        else:
+            summary = (
+                f"{_section_title(key, lang)} 分区共纳入 {len(bucket)} 条内容，重点来自 "
+                f"{'、'.join(_source_label(source, lang) for source, _ in top_sources) or '今日主要来源'}。"
+            )
+
+        section_items = []
+        for item in bucket[:6]:
+            projected = project_item(item, lang=lang)
+            section_items.append(
+                {
+                    "id": projected["id"],
+                    "title": projected["title"],
+                    "summary": _build_digest_item_summary(
+                        title=str(projected["title"]),
+                        summary=str(projected["summary"]),
+                        content="",
+                        lang=lang,
+                    ),
+                    "source": projected["source"],
+                    "source_label": _source_label(str(projected["source"]), lang),
+                    "url": projected["url"],
+                    "published_at": projected["published_at"].isoformat(),
+                }
+            )
+
+        sections.append(
+            {
+                "key": key,
+                "title": _section_title(key, lang),
+                "summary": summary,
+                "count": len(bucket),
+                "items": section_items,
+            }
+        )
+
+    return sections
+
+
+def _load_digest_items(digest: DailyDigest) -> list[Item]:
+    raw_ids = json.loads(digest.item_ids or "[]")
+    item_ids = [item_id for item_id in raw_ids if isinstance(item_id, str)]
+    if not item_ids:
+        return []
+
+    session = get_session_factory()()
+    try:
+        rows = session.scalars(select(Item).where(Item.id.in_(item_ids))).all()
+        row_map = {row.id: row for row in rows}
+        return [row_map[item_id] for item_id in item_ids if item_id in row_map]
+    finally:
+        session.close()
+
+
 def regenerate_daily_digest(
     items: list[dict[str, Any]],
     digest_date: date | None = None,
@@ -106,6 +279,7 @@ def regenerate_daily_digest(
         digest.summary_zh = str(payload["summary_zh"])
         digest.highlights_en = str(payload["highlights_en"])
         digest.highlights_zh = str(payload["highlights_zh"])
+        digest.item_ids = json.dumps([str(_get_value(item, "id", "")) for item in items if _get_value(item, "id", "")])
         digest.item_count = int(payload["item_count"])
         digest.source_count = int(payload["source_count"])
         digest.updated_at = updated_at or datetime.now(UTC).replace(tzinfo=None)
@@ -118,29 +292,35 @@ def regenerate_daily_digest(
 
 def get_daily_digest(lang: str = "zh", digest_date: date | None = None) -> DailyDigestResponse | None:
     resolved_date = _resolve_digest_date(digest_date)
+    use_en = lang == "en"
     session = get_session_factory()()
     try:
         digest = session.get(DailyDigest, resolved_date)
-        if digest is None:
-            return None
-        use_en = lang == "en"
-        return DailyDigestResponse(
-            digest_date=resolved_date.isoformat(),
-            title=digest.title_en if use_en else digest.title_zh,
-            summary=digest.summary_en if use_en else digest.summary_zh,
-            title_en=digest.title_en,
-            title_zh=digest.title_zh,
-            summary_en=digest.summary_en,
-            summary_zh=digest.summary_zh,
-            highlights=[
-                entry
-                for entry in (digest.highlights_en if use_en else digest.highlights_zh).splitlines()
-                if entry
-            ],
-            highlights_en=[entry for entry in digest.highlights_en.splitlines() if entry],
-            highlights_zh=[entry for entry in digest.highlights_zh.splitlines() if entry],
-            item_count=digest.item_count,
-            source_count=digest.source_count,
-        )
     finally:
         session.close()
+
+    if digest is None:
+        return None
+
+    items = _load_digest_items(digest)
+    return DailyDigestResponse(
+        digest_date=resolved_date.isoformat(),
+        title=digest.title_en if use_en else digest.title_zh,
+        summary=digest.summary_en if use_en else digest.summary_zh,
+        detail_summary=_build_detail_summary(items, lang),
+        title_en=digest.title_en,
+        title_zh=digest.title_zh,
+        summary_en=digest.summary_en,
+        summary_zh=digest.summary_zh,
+        highlights=[
+            entry
+            for entry in (digest.highlights_en if use_en else digest.highlights_zh).splitlines()
+            if entry
+        ],
+        highlights_en=[entry for entry in digest.highlights_en.splitlines() if entry],
+        highlights_zh=[entry for entry in digest.highlights_zh.splitlines() if entry],
+        sources=_build_source_breakdown(items, lang),
+        sections=_build_section_breakdown(items, lang),
+        item_count=digest.item_count,
+        source_count=digest.source_count,
+    )

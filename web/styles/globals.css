@@ -420,6 +420,20 @@ a {
   gap: 8px;
 }
 
+.toolbar-group-muted {
+  align-items: center;
+}
+
+.toolbar-label {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-glass);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
 .toolbar-actions {
   display: flex;
   flex-wrap: wrap;
@@ -559,6 +573,187 @@ a {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.digest-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: fade-up 0.5s ease-out 0.08s both;
+}
+
+.digest-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px 28px;
+  border-radius: var(--radius-xl);
+  border: 1px solid rgb(var(--theme-primary-rgb) / 0.18);
+  background:
+    linear-gradient(180deg, rgb(var(--theme-primary-rgb) / 0.08), transparent 48%),
+    var(--bg-card);
+  box-shadow: var(--shadow-card), var(--shadow-glow);
+}
+
+.digest-hero h2 {
+  margin: 0;
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+.digest-date-pill {
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-glass);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.digest-standfirst,
+.digest-detail {
+  margin: 0;
+  padding: 0 4px;
+  color: var(--text-secondary);
+  line-height: 1.75;
+}
+
+.digest-detail {
+  color: var(--text-primary);
+  font-size: 1rem;
+}
+
+.digest-meta-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 16px;
+}
+
+.digest-meta-card,
+.digest-section-card {
+  padding: 20px 22px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+}
+
+.digest-source-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.digest-source-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 999px;
+  background: var(--surface-glass);
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+}
+
+.digest-source-chip strong {
+  color: var(--text-primary);
+}
+
+.digest-highlight-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--text-secondary);
+}
+
+.digest-section-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.digest-section-header,
+.digest-section-topline {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.digest-entry-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.digest-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 16px 18px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent);
+  transition: all 180ms ease;
+}
+
+.digest-entry:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+  transform: translateY(-1px);
+}
+
+.digest-entry-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.digest-entry-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.digest-entry-header strong {
+  color: var(--text-primary);
+  font-size: 0.96rem;
+}
+
+.digest-entry-header strong a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.digest-entry-header strong a:hover {
+  text-decoration: underline;
+}
+
+.digest-entry-header span,
+.digest-entry small {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.digest-entry-summary {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  max-height: calc(1.6em * 3);
+  overflow: hidden;
+}
+
+.digest-save-button {
+  min-width: 84px;
+  align-self: flex-start;
+  flex-shrink: 0;
 }
 
 .daily-digest-header {
@@ -1256,6 +1451,17 @@ a {
   .content-meta {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .digest-meta-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .digest-hero,
+  .digest-section-header,
+  .digest-section-topline,
+  .digest-entry-header {
+    flex-direction: column;
   }
 
   .archive-link {

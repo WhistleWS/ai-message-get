@@ -26,7 +26,7 @@ import type {
 } from "@/lib/types";
 
 import ContentCard from "@/components/content-card";
-import DailyDigestPanel from "@/components/daily-digest-panel";
+import DailyDigestPage from "@/components/daily-digest-page";
 import FilterBar from "@/components/filter-bar";
 import Header from "@/components/header";
 import RefreshLogPanel from "@/components/refresh-log-panel";
@@ -255,6 +255,7 @@ export default function FeedShell({
       ? allSections
       : allSections.filter((section) => section.key === activeSection);
   const renderedSections = visibleSections.filter((section) => section.items.length > 0);
+  const isDigestView = initialQuery.view === "digest";
 
   useEffect(() => {
     document.documentElement.lang = locale === "zh" ? "zh-Hans" : "en";
@@ -346,6 +347,19 @@ export default function FeedShell({
         bookmarked: false,
         folder: "",
         window: "recent"
+      });
+      return;
+    }
+
+    if (view === "digest") {
+      pushQuery({
+        view,
+        sort: "newest",
+        source: "all",
+        section: "all",
+        bookmarked: false,
+        folder: "",
+        window: "all"
       });
       return;
     }
@@ -471,84 +485,96 @@ export default function FeedShell({
           }
           onChangeTheme={setTheme}
           onChangeView={setViewMode}
+          showFeedControls={!isDigestView}
           viewMode={viewMode}
         />
 
-        <section className="content-meta">
-          <DailyDigestPanel digest={dailyDigest} locale={locale} />
-          <StatsPanel
-            lastRefreshText={formatRefreshTimestamp(refreshStatus.lastRefreshAt, locale)}
-            locale={locale}
-            sourceHealth={sourceHealth}
-            stats={initialStats}
-          />
-          <RefreshLogPanel
-            formatTimestamp={(value) => formatRefreshTimestamp(value, locale)}
-            locale={locale}
-            runs={refreshStatus.runs}
-          />
-          <div className="content-meta-actions">
-            <button
-              className={`refresh-button${refreshing ? " loading" : ""}`}
-              disabled={refreshing}
-              onClick={handleRefresh}
-              type="button"
-            >
-              {refreshing ? ui.refreshing : ui.refresh}
-            </button>
-            <a className="archive-link" href={`/archive/${archiveDate}${locale === "en" ? "?lang=en" : ""}`}>
-              {ui.archiveSnapshot}
-            </a>
-          </div>
-        </section>
-
-        <div className="section-stack">
-          {renderedSections.length > 0 ? (
-            renderedSections.map((section, sectionIndex) => (
-              <section
-                className={`feed-section${section.key === "top-signals" ? " featured-section" : ""}`}
-                id={`section-${section.key}`}
-                key={section.key}
-                style={{ animationDelay: `${0.1 + sectionIndex * 0.05}s` }}
-              >
-                <div className="section-header">
-                  <div>
-                    <p className="panel-title">{localizeText(section.title, locale)}</p>
-                    {section.description ? (
-                      <p className="section-description">
-                        {localizeText(section.description, locale)}
-                      </p>
-                    ) : null}
-                  </div>
-                  <span className="section-count">{section.items.length}</span>
-                </div>
-
-                <div className={viewMode === "grid" ? "card-grid" : "card-list"}>
-                  {section.items.map((item, index) => (
-                    <div key={item.id} style={{ animationDelay: `${0.15 + index * 0.06}s` }}>
-                      <ContentCard
-                        bookmarkFolder={bookmarkFolder}
-                        bookmarkFolderOptions={buildBookmarkFolderOptions(folders, locale, bookmarkFolder)}
-                        bookmarked={savedIds.has(item.id)}
-                        isSaving={savingId === item.id}
-                        item={item}
-                        locale={locale}
-                        onBookmarkFolderChange={setBookmarkFolder}
-                        onSave={() => handleSave(item.id, bookmarkFolder)}
-                        variant={section.key === "top-signals" ? "featured" : "default"}
-                      />
-                    </div>
-                  ))}
-                </div>
-              </section>
-            ))
-          ) : (
-            <section className="empty-state">
-              <p className="panel-title">{ui.noItems}</p>
-              <p>{getEmptyStateHint(initialQuery.source, sourceStatuses, locale, ui.emptyHint)}</p>
+        {!isDigestView ? (
+          <>
+            <section className="content-meta">
+              <StatsPanel
+                lastRefreshText={formatRefreshTimestamp(refreshStatus.lastRefreshAt, locale)}
+                locale={locale}
+                sourceHealth={sourceHealth}
+                stats={initialStats}
+              />
+              <RefreshLogPanel
+                formatTimestamp={(value) => formatRefreshTimestamp(value, locale)}
+                locale={locale}
+                runs={refreshStatus.runs}
+              />
+              <div className="content-meta-actions">
+                <button
+                  className={`refresh-button${refreshing ? " loading" : ""}`}
+                  disabled={refreshing}
+                  onClick={handleRefresh}
+                  type="button"
+                >
+                  {refreshing ? ui.refreshing : ui.refresh}
+                </button>
+                <a className="archive-link" href={`/archive/${archiveDate}${locale === "en" ? "?lang=en" : ""}`}>
+                  {ui.archiveSnapshot}
+                </a>
+              </div>
             </section>
-          )}
-        </div>
+
+            <div className="section-stack">
+              {renderedSections.length > 0 ? (
+                renderedSections.map((section, sectionIndex) => (
+                  <section
+                    className={`feed-section${section.key === "top-signals" ? " featured-section" : ""}`}
+                    id={`section-${section.key}`}
+                    key={section.key}
+                    style={{ animationDelay: `${0.1 + sectionIndex * 0.05}s` }}
+                  >
+                    <div className="section-header">
+                      <div>
+                        <p className="panel-title">{localizeText(section.title, locale)}</p>
+                        {section.description ? (
+                          <p className="section-description">
+                            {localizeText(section.description, locale)}
+                          </p>
+                        ) : null}
+                      </div>
+                      <span className="section-count">{section.items.length}</span>
+                    </div>
+
+                    <div className={viewMode === "grid" ? "card-grid" : "card-list"}>
+                      {section.items.map((item, index) => (
+                        <div key={item.id} style={{ animationDelay: `${0.15 + index * 0.06}s` }}>
+                          <ContentCard
+                            bookmarkFolder={bookmarkFolder}
+                            bookmarkFolderOptions={buildBookmarkFolderOptions(folders, locale, bookmarkFolder)}
+                            bookmarked={savedIds.has(item.id)}
+                            isSaving={savingId === item.id}
+                            item={item}
+                            locale={locale}
+                            onBookmarkFolderChange={setBookmarkFolder}
+                            onSave={() => handleSave(item.id, bookmarkFolder)}
+                            variant={section.key === "top-signals" ? "featured" : "default"}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                ))
+              ) : (
+                <section className="empty-state">
+                  <p className="panel-title">{ui.noItems}</p>
+                  <p>{getEmptyStateHint(initialQuery.source, sourceStatuses, locale, ui.emptyHint)}</p>
+                </section>
+              )}
+            </div>
+          </>
+        ) : (
+          <DailyDigestPage
+            bookmarkedIds={savedIds}
+            digest={dailyDigest}
+            locale={locale}
+            onBookmark={(itemId) => void handleSave(itemId, "Inbox")}
+            savingId={savingId}
+          />
+        )}
       </section>
     </main>
   );
