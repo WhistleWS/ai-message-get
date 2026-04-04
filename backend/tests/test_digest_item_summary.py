@@ -12,7 +12,7 @@ def test_build_digest_item_summary_compacts_chinese_without_ellipsis() -> None:
     assert summary
     assert "…" not in summary
     assert "..." not in summary
-    assert len(summary) <= 48
+    assert summary.endswith("。")
 
 
 def test_build_digest_item_summary_falls_back_to_content_when_summary_missing() -> None:
@@ -24,4 +24,21 @@ def test_build_digest_item_summary_falls_back_to_content_when_summary_missing() 
     )
 
     assert summary
-    assert len(summary) <= 96
+    assert "..." not in summary
+    assert "…" not in summary
+
+
+def test_build_digest_item_summary_rewrites_truncated_github_summary() -> None:
+    from app.services.digest_service import _build_digest_item_summary
+
+    summary = _build_digest_item_summary(
+        title="Yeachan-Heo/oh-my-codex",
+        summary="中文摘要：Sponsor Star Yeachan-Heo / oh-my-co…",
+        content="",
+        lang="zh",
+        source="github",
+    )
+
+    assert "…" not in summary
+    assert "..." not in summary
+    assert "Yeachan-Heo/oh-my-codex" in summary

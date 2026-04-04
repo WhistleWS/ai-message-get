@@ -15,6 +15,7 @@ AI_KEYWORDS = (
     "ai",
     "agent",
     "agents",
+    "codex",
     "llm",
     "gpt",
     "rag",
@@ -45,7 +46,7 @@ def _is_ai_repo(*parts: str) -> bool:
 def _extract_trending_items(html: str) -> list[dict]:
     article_pattern = re.compile(r"(<article[^>]*Box-row[^>]*>.*?</article>)", re.S)
     href_pattern = re.compile(r'<h2[^>]*>.*?<a[^>]*href="(?P<href>/[^"/]+/[^"/?#]+)"[^>]*>(?P<title>.*?)</a>', re.S)
-    desc_pattern = re.compile(r'<p[^>]*>(?P<desc>.*?)</p>', re.S)
+    desc_pattern = re.compile(r'<p[^>]*class="[^"]*color-fg-muted[^"]*"[^>]*>(?P<desc>.*?)</p>', re.S)
     stars_pattern = re.compile(r'(?P<count>[\d,]+)\s+stars\s+today', re.I)
     fallback_stars_pattern = re.compile(r'>(?P<count>[\d,]+)</span>\s*stars\s+today', re.I)
 

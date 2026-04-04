@@ -140,6 +140,26 @@ def test_github_trending_parser_extracts_ai_repositories() -> None:
     assert items[0]["score"] == 1234
 
 
+def test_github_trending_parser_ignores_sponsor_meta_when_description_is_missing() -> None:
+    html = """
+    <article class="Box-row">
+      <h2 class="h3 lh-condensed">
+        <a href="/example/oh-my-codex">
+          example / oh-my-codex
+        </a>
+      </h2>
+      <div> Sponsor Star example / oh-my-codex </div>
+      <span>321 stars today</span>
+    </article>
+    """
+
+    items = _extract_trending_items(html)
+
+    assert len(items) == 1
+    assert items[0]["title"] == "example/oh-my-codex"
+    assert items[0]["content"] == "example/oh-my-codex"
+
+
 def test_github_fetch_falls_back_to_recent_search_when_trending_is_thin(monkeypatch) -> None:
     monkeypatch.setattr("app.services.sources.github.safe_fetch_text", lambda *args, **kwargs: None)
     monkeypatch.setattr(

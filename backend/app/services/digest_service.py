@@ -146,9 +146,14 @@ def _compact_digest_text(value: str, lang: str, limit: int) -> str:
     return clipped if clipped.endswith(tuple(punctuation)) else f"{clipped}{terminal}"
 
 
-def _build_digest_item_summary(title: str, summary: str, content: str, lang: str) -> str:
+def _build_digest_item_summary(title: str, summary: str, content: str, lang: str, source: str = "") -> str:
     base = summary or content or title
-    limit = 48 if lang == "zh" else 96
+    cleaned = _strip_summary_prefix(base)
+    if source == "github" and ("…" in base or "..." in base or cleaned.lower().startswith("sponsor star")):
+        if lang == "en":
+            return f"GitHub trending project {title}. Open the repository page for the full project description and current momentum."
+        return f"GitHub 热榜项目 {title}，建议继续查看仓库主页以获取完整介绍和当前热度变化。"
+    limit = 96 if lang == "en" else 240
     return _compact_digest_text(base, lang=lang, limit=limit)
 
 
@@ -217,6 +222,7 @@ def _build_section_breakdown(items: list[Item], lang: str) -> list[dict[str, obj
                         summary=str(projected["summary"]),
                         content="",
                         lang=lang,
+                        source=str(projected["source"]),
                     ),
                     "source": projected["source"],
                     "source_label": _source_label(str(projected["source"]), lang),
