@@ -6,38 +6,112 @@ import { beforeEach, expect, it, vi } from "vitest";
 import FeedShell from "@/components/feed-shell";
 
 const mockPush = vi.fn();
+const mockRefresh = vi.fn();
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: mockPush }),
-  useSearchParams: () => new URLSearchParams("q=agents&sort=newest")
+  useRouter: () => ({ push: mockPush, refresh: mockRefresh })
 }));
 
 beforeEach(() => {
   mockPush.mockReset();
-  global.fetch = vi.fn().mockResolvedValue({
-    ok: true,
-    json: async () => ({ item_id: "gh-1", folder: "Inbox", bookmarked: true })
+  mockRefresh.mockReset();
+  global.fetch = vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.endsWith("/api/sources/status")) {
+      return {
+        ok: true,
+        json: async () => ({
+          sources: [
+            {
+              source: "github",
+              section: "github",
+              source_kind: "rss",
+              enabled: true,
+              auth_required: false,
+              last_error: null
+            },
+            {
+              source: "x",
+              section: "community",
+              source_kind: "api",
+              enabled: false,
+              auth_required: true,
+              last_error: null
+            }
+          ]
+        })
+      } as Response;
+    }
+
+    if (url.endsWith("/api/feed/status")) {
+      return {
+        ok: true,
+        json: async () => ({
+          last_refresh_at: "2026-04-04T08:00:00",
+          runs: [
+            {
+              trigger: "scheduled",
+              status: "success",
+              ingested: 12,
+              started_at: "2026-04-04T08:00:00",
+              finished_at: "2026-04-04T08:00:05",
+              error: null
+            },
+            {
+              trigger: "manual",
+              status: "success",
+              ingested: 3,
+              started_at: "2026-04-03T20:00:00",
+              finished_at: "2026-04-03T20:00:03",
+              error: null
+            }
+          ]
+        })
+      } as Response;
+    }
+
+    if (url.includes("/api/bookmarks/")) {
+      return {
+        ok: true,
+        json: async () => ({ item_id: "gh-1", folder: "LLM", bookmarked: true })
+      } as Response;
+    }
+
+    if (url.endsWith("/api/feed/refresh")) {
+      return {
+        ok: true,
+        json: async () => ({ ingested: 3, total_items: 9 })
+      } as Response;
+    }
+
+    throw new Error(`Unexpected fetch request: ${url}`);
   }) as typeof fetch;
 });
 
-it("saves a card through the bookmark API", async () => {
+it("saves a card into the selected folder", async () => {
   const user = userEvent.setup();
 
   render(
     <FeedShell
-      folders={[]}
+      folders={[
+        { id: "llm", name: "LLM", count: 2 },
+        { id: "research", name: "Research", count: 1 }
+      ]}
       initialItems={[
         {
           id: "gh-1",
-          source: "GitHub",
-          title: "example/repo",
-          summary: "A useful GitHub repository.",
+          source: "github",
+          sourceLabel: { en: "GitHub", zh: "GitHub" },
+          title: { en: "Example repo", zh: "示例仓库" },
+          summary: { en: "A useful GitHub repository.", zh: "一个有用的 GitHub 仓库。" },
           tags: ["github", "repository"],
-          meta: "1200 stars",
-          timestamp: "today",
+          meta: { en: "1200 score", zh: "1200 分" },
+          timestamp: { en: "today", zh: "今天" },
           publishedAt: "2026-04-02T09:00:00",
           url: "https://github.com/example/repo",
-          bookmarked: false
+          bookmarked: false,
+          section: "github",
+          score: 1200
         }
       ]}
       initialStats={{
@@ -50,24 +124,117 @@ it("saves a card through the bookmark API", async () => {
         q: "agents",
         sort: "newest",
         source: "all",
+        section: "all",
         view: "feed",
         bookmarked: false,
         folder: "",
-        window: "all"
+        window: "all",
+        lang: "zh"
+      }}
+      />
+  );
+
+  await user.selectOptions(screen.getByRole("combobox", { name: "目录" }), "LLM");
+  await user.click(screen.getByRole("button", { name: "收藏 示例仓库" }));
+
+  expect(global.fetch).toHaveBeenCalledWith(
+    "http://127.0.0.1:8000/api/bookmarks/gh-1?folder=LLM",
+    expect.objectContaining({ method: "POST" })
+  );
+  expect(screen.getByRole("button", { name: "已收藏 示例仓库" })).toBeInTheDocument();
+});
+
+it("shows source health from the status endpoint", async () => {
+  render(
+    <FeedShell
+      folders={[]}
+      initialItems={[]}
+      initialStats={{
+        todayItems: 0,
+        totalItems: 0,
+        bookmarks: 0,
+        sources: 2
+      }}
+      initialQuery={{
+        q: "",
+        sort: "newest",
+        source: "all",
+        section: "all",
+        view: "feed",
+        bookmarked: false,
+        folder: "",
+        window: "all",
+        lang: "zh"
       }}
     />
   );
 
-  await user.click(screen.getByRole("button", { name: "Save example/repo" }));
-
-  expect(global.fetch).toHaveBeenCalledWith(
-    "http://127.0.0.1:8000/api/bookmarks/gh-1?folder=Inbox",
-    expect.objectContaining({ method: "POST" })
-  );
-  expect(screen.getByRole("button", { name: "Saved example/repo" })).toBeInTheDocument();
+  expect(await screen.findByText("来源健康")).toBeInTheDocument();
+  expect(screen.getByText("1 / 2")).toBeInTheDocument();
+  expect(screen.getByText("1 需要授权")).toBeInTheDocument();
+  expect(screen.getByText("上次刷新")).toBeInTheDocument();
+  expect(screen.getByText("最近运行")).toBeInTheDocument();
+  expect(screen.getByText("scheduled")).toBeInTheDocument();
 });
 
-it("updates title and query when switching primary views", async () => {
+it("refreshes the feed from the top chrome", async () => {
+  const user = userEvent.setup();
+  let resolveRefresh!: (value: unknown) => void;
+  const refreshPromise = new Promise((resolve) => {
+    resolveRefresh = resolve;
+  });
+
+  global.fetch = vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.endsWith("/api/sources/status")) {
+      return {
+        ok: true,
+        json: async () => ({ sources: [] })
+      } as Response;
+    }
+    if (url.endsWith("/api/feed/refresh")) {
+      return refreshPromise as Promise<Response>;
+    }
+    throw new Error(`Unexpected fetch request: ${url}`);
+  }) as typeof fetch;
+
+  render(
+    <FeedShell
+      folders={[]}
+      initialItems={[]}
+      initialStats={{
+        todayItems: 0,
+        totalItems: 0,
+        bookmarks: 0,
+        sources: 0
+      }}
+      initialQuery={{
+        q: "",
+        sort: "newest",
+        source: "all",
+        section: "all",
+        view: "feed",
+        bookmarked: false,
+        folder: "",
+        window: "all",
+        lang: "zh"
+      }}
+    />
+  );
+
+  await user.click(screen.getByRole("button", { name: "刷新" }));
+  expect(screen.getByRole("button", { name: "刷新中" })).toBeDisabled();
+
+  resolveRefresh({
+    ok: true,
+    json: async () => ({ ingested: 3, total_items: 9 })
+  } as Response);
+
+  expect(await screen.findByRole("button", { name: "刷新" })).toBeEnabled();
+  expect(mockRefresh).toHaveBeenCalledTimes(1);
+});
+
+it("updates title and query when switching primary views, sections, and language", async () => {
   const user = userEvent.setup();
 
   render(
@@ -80,14 +247,28 @@ it("updates title and query when switching primary views", async () => {
         bookmarks: 0,
         sources: 0
       }}
-      initialQuery={{ q: "", sort: "newest", source: "all", view: "feed" }}
+      initialQuery={{
+        q: "",
+        sort: "newest",
+        source: "all",
+        section: "all",
+        view: "feed",
+        bookmarked: false,
+        folder: "",
+        window: "all",
+        lang: "zh"
+      }}
     />
   );
 
-  expect(screen.getByRole("heading", { name: "My Feed" })).toBeInTheDocument();
-  await user.click(screen.getByRole("link", { name: "Trending" }));
+  expect(screen.getByRole("heading", { name: "我的订阅" })).toBeInTheDocument();
+  await user.click(screen.getByRole("link", { name: "热点" }));
+  await user.click(screen.getByRole("button", { name: "热点精选" }));
+  await user.click(screen.getByRole("button", { name: "English" }));
 
-  expect(mockPush).toHaveBeenCalledWith("/?view=trending&sort=popular");
+  expect(mockPush).toHaveBeenNthCalledWith(1, "/?view=trending&sort=popular");
+  expect(mockPush).toHaveBeenNthCalledWith(2, "/?sort=popular&section=top-signals");
+  expect(mockPush).toHaveBeenNthCalledWith(3, "/?lang=en");
 });
 
 it("navigates from sources and folders", async () => {
@@ -103,15 +284,25 @@ it("navigates from sources and folders", async () => {
         bookmarks: 1,
         sources: 3
       }}
-      initialQuery={{ q: "", sort: "newest", source: "all", view: "feed" }}
+      initialQuery={{
+        q: "",
+        sort: "newest",
+        source: "all",
+        section: "all",
+        view: "feed",
+        bookmarked: false,
+        folder: "",
+        window: "all",
+        lang: "zh"
+      }}
     />
   );
 
-  await user.click(screen.getByRole("button", { name: "GitHub Trending" }));
-  await user.click(screen.getByRole("button", { name: "Bookmarks" }));
+  await user.click(screen.getAllByRole("button", { name: "GitHub 源" })[0]);
+  await user.click(screen.getByRole("button", { name: "收藏" }));
   await user.click(screen.getByRole("button", { name: "LLM" }));
 
-  expect(mockPush).toHaveBeenNthCalledWith(1, "/?source=github&sort=newest");
-  expect(mockPush).toHaveBeenNthCalledWith(2, "/?view=bookmarks&sort=newest&bookmarked=true");
-  expect(mockPush).toHaveBeenNthCalledWith(3, "/?view=bookmarks&sort=newest&bookmarked=true&folder=LLM");
+  expect(mockPush).toHaveBeenNthCalledWith(1, "/?source=github");
+  expect(mockPush).toHaveBeenNthCalledWith(2, "/?view=bookmarks&bookmarked=true");
+  expect(mockPush).toHaveBeenNthCalledWith(3, "/?view=bookmarks&bookmarked=true&folder=LLM");
 });

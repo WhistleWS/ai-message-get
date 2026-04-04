@@ -16,6 +16,14 @@ class Settings(BaseSettings):
         alias="DATABASE_URL",
     )
     redis_url: str = Field(default="redis://redis:6379/0", alias="REDIS_URL")
+    x_bearer_token: str | None = Field(default=None, alias="X_BEARER_TOKEN")
+    x_query: str = Field(
+        default='(ai OR "artificial intelligence" OR LLM OR Claude OR ChatGPT OR Gemini) -is:retweet lang:en',
+        alias="X_QUERY",
+    )
+    refresh_schedule_hour: int = Field(default=8, alias="REFRESH_SCHEDULE_HOUR")
+    refresh_scheduler_enabled: bool = Field(default=True, alias="REFRESH_SCHEDULER_ENABLED")
+    refresh_timezone: str = Field(default="Asia/Shanghai", alias="REFRESH_TIMEZONE")
 
 
 @lru_cache(maxsize=1)

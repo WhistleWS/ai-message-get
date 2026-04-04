@@ -1,14 +1,31 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { bookmarkItem } from "@/lib/api";
-import type { FeedItem, FeedQuery, FeedStats, FeedView, FolderSummary, SourceFilter, ViewMode } from "@/lib/types";
+import { bookmarkItem, fetchRefreshStatus, fetchSourceStatus, refreshFeed } from "@/lib/api";
+import { buildFeedSections } from "@/lib/feed";
+import { getUiCopy, getViewTitle, localizeText } from "@/lib/i18n";
+import type {
+  FeedItem,
+  FeedQuery,
+  FeedSection,
+  FeedSectionKey,
+  FeedStats,
+  FeedView,
+  FolderSummary,
+  Locale,
+  RefreshStatus,
+  SourceHealthSummary,
+  SourceStatusItem,
+  SourceFilter,
+  ViewMode
+} from "@/lib/types";
 
 import ContentCard from "@/components/content-card";
 import FilterBar from "@/components/filter-bar";
 import Header from "@/components/header";
+import RefreshLogPanel from "@/components/refresh-log-panel";
 import Sidebar from "@/components/sidebar";
 import StatsPanel from "@/components/stats-panel";
 
@@ -17,81 +34,206 @@ type FeedShellProps = {
   initialItems: FeedItem[];
   initialStats: FeedStats;
   initialQuery: Required<FeedQuery>;
+  sections?: FeedSection[];
 };
+
+type BookmarkFolderOption = {
+  label: string;
+  value: string;
+};
+
+const EMPTY_SOURCE_HEALTH: SourceHealthSummary = {
+  total: 0,
+  enabled: 0,
+  authRequired: 0,
+  offline: 0,
+  errors: 0
+};
+
+const EMPTY_REFRESH_STATUS: RefreshStatus = {
+  lastRefreshAt: null,
+  runs: []
+};
+
+function resolveBookmarkFolder(initialFolder: string, folders: FolderSummary[]): string {
+  return initialFolder || "Inbox";
+}
+
+function buildBookmarkFolderOptions(
+  folders: FolderSummary[],
+  locale: Locale,
+  selectedFolder: string
+): BookmarkFolderOption[] {
+  const ui = getUiCopy(locale);
+  const options: BookmarkFolderOption[] = [{ label: ui.inbox, value: "Inbox" }];
+
+  for (const folder of folders) {
+    if (!options.some((option) => option.value === folder.name)) {
+      options.push({ label: folder.name, value: folder.name });
+    }
+  }
+
+  if (selectedFolder && !options.some((option) => option.value === selectedFolder)) {
+    options.push({ label: selectedFolder, value: selectedFolder });
+  }
+
+  return options;
+}
+
+function summarizeSourceHealth(sources: SourceStatusItem[]): SourceHealthSummary {
+  const enabled = sources.filter((source) => source.enabled).length;
+  const authRequired = sources.filter((source) => source.authRequired).length;
+  const errors = sources.filter((source) => Boolean(source.lastError)).length;
+
+  return {
+    total: sources.length,
+    enabled,
+    authRequired,
+    offline: sources.length - enabled,
+    errors
+  };
+}
+
+function formatRefreshTimestamp(value: string | null, locale: Locale): string {
+  if (!value) {
+    return "—";
+  }
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    return value;
+  }
+  return new Intl.DateTimeFormat(locale === "zh" ? "zh-CN" : "en-US", {
+    month: "numeric",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  }).format(parsed);
+}
+
+function buildSearchUrl(query: Required<FeedQuery>): string {
+  const params = new URLSearchParams();
+
+  if (query.q) {
+    params.set("q", query.q);
+  }
+  if (query.view !== "feed") {
+    params.set("view", query.view);
+  }
+  if (query.source !== "all") {
+    params.set("source", query.source);
+  }
+  if (query.sort !== "newest") {
+    params.set("sort", query.sort);
+  }
+  if (query.bookmarked) {
+    params.set("bookmarked", "true");
+  }
+  if (query.folder) {
+    params.set("folder", query.folder);
+  }
+  if (query.window !== "all") {
+    params.set("window", query.window);
+  }
+  if (query.section && query.section !== "all") {
+    params.set("section", query.section);
+  }
+  if (query.lang === "en") {
+    params.set("lang", query.lang);
+  }
+
+  const search = params.toString();
+  return search ? `/?${search}` : "/";
+}
+
+function resolveQuery(next: Partial<Required<FeedQuery>>, current: Required<FeedQuery>): Required<FeedQuery> {
+  return {
+    q: next.q ?? current.q,
+    sort: next.sort ?? current.sort,
+    source: next.source ?? current.source,
+    section: next.section ?? current.section,
+    bookmarked: next.bookmarked ?? current.bookmarked,
+    folder: next.folder ?? current.folder,
+    window: next.window ?? current.window,
+    view: next.view ?? current.view,
+    lang: next.lang ?? current.lang
+  };
+}
 
 export default function FeedShell({
   folders,
   initialItems,
   initialStats,
-  initialQuery
+  initialQuery,
+  sections
 }: FeedShellProps) {
   const router = useRouter();
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
+  const [refreshing, setRefreshing] = useState(false);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [refreshStatus, setRefreshStatus] = useState<RefreshStatus>(EMPTY_REFRESH_STATUS);
+  const [sourceHealth, setSourceHealth] = useState<SourceHealthSummary>(EMPTY_SOURCE_HEALTH);
+  const [bookmarkFolder, setBookmarkFolder] = useState<string>(() =>
+    resolveBookmarkFolder(initialQuery.folder, folders)
+  );
   const [savedIds, setSavedIds] = useState<Set<string>>(
     new Set(initialItems.filter((item) => item.bookmarked).map((item) => item.id))
   );
 
-  const latestArchiveDate = initialItems[0]?.publishedAt?.slice(0, 10) ?? new Date().toISOString().slice(0, 10);
+  const locale: Locale = initialQuery.lang ?? "zh";
+  const ui = getUiCopy(locale);
+  const title = getViewTitle(initialQuery, locale);
+  const archiveDate = initialItems[0]?.publishedAt?.slice(0, 10) ?? new Date().toISOString().slice(0, 10);
+  const activeSection: FeedSectionKey | "all" = initialQuery.section && initialQuery.section !== "all"
+    ? initialQuery.section
+    : "all";
+  const allSections = sections && sections.length > 0 ? sections : buildFeedSections(initialItems, locale);
+  const visibleSections =
+    activeSection === "all"
+      ? allSections
+      : allSections.filter((section) => section.key === activeSection);
+  const renderedSections = visibleSections.filter((section) => section.items.length > 0);
+
+  useEffect(() => {
+    document.documentElement.lang = locale === "zh" ? "zh-Hans" : "en";
+    document.title = `${ui.appName} · ${title}`;
+  }, [locale, title, ui.appName]);
+
+  useEffect(() => {
+    setSavedIds(new Set(initialItems.filter((item) => item.bookmarked).map((item) => item.id)));
+  }, [initialItems]);
+
+  useEffect(() => {
+    setBookmarkFolder(resolveBookmarkFolder(initialQuery.folder, folders));
+  }, [folders, initialQuery.folder]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadRuntimeStatus() {
+      try {
+        const [sources, status] = await Promise.all([fetchSourceStatus(), fetchRefreshStatus()]);
+        if (!cancelled) {
+          setSourceHealth(summarizeSourceHealth(sources));
+          setRefreshStatus(status);
+        }
+      } catch {
+        if (!cancelled) {
+          setSourceHealth(EMPTY_SOURCE_HEALTH);
+          setRefreshStatus(EMPTY_REFRESH_STATUS);
+        }
+      }
+    }
+
+    void loadRuntimeStatus();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function pushQuery(next: Partial<Required<FeedQuery>>) {
-    const query = new URLSearchParams();
-    const source = next.source ?? initialQuery.source;
-    const sort = next.sort ?? initialQuery.sort;
-    const q = next.q ?? initialQuery.q;
-    const view = next.view ?? initialQuery.view;
-    const bookmarked = next.bookmarked ?? initialQuery.bookmarked;
-    const folder = next.folder ?? initialQuery.folder;
-    const window = next.window ?? initialQuery.window;
-
-    if (q) {
-      query.set("q", q);
-    }
-    if (view && view !== "feed") {
-      query.set("view", view);
-    }
-    if (source && source !== "all") {
-      query.set("source", source);
-    }
-    if (sort) {
-      query.set("sort", sort);
-    }
-    if (bookmarked) {
-      query.set("bookmarked", "true");
-    }
-    if (folder) {
-      query.set("folder", folder);
-    }
-    if (window && window !== "all") {
-      query.set("window", window);
-    }
-    const search = query.toString();
-    router.push(search ? `/?${search}` : "/");
-  }
-
-  function getTitle(): string {
-    if (initialQuery.folder) {
-      return initialQuery.folder;
-    }
-    if (initialQuery.view === "bookmarks") {
-      return "Bookmarks";
-    }
-    if (initialQuery.view === "trending") {
-      return "Trending";
-    }
-    if (initialQuery.view === "recent") {
-      return "Recent";
-    }
-    if (initialQuery.source === "github") {
-      return "GitHub Trending";
-    }
-    if (initialQuery.source === "arxiv") {
-      return "ArXiv Papers";
-    }
-    if (initialQuery.source === "hackernews") {
-      return "Hacker News";
-    }
-    return "My Feed";
+    const nextQuery = resolveQuery(next, initialQuery);
+    router.push(buildSearchUrl(nextQuery));
   }
 
   function handleSelectView(view: FeedView) {
@@ -100,27 +242,32 @@ export default function FeedShell({
         view,
         sort: "popular",
         source: "all",
+        section: "all",
         bookmarked: false,
         folder: "",
         window: "all"
       });
       return;
     }
+
     if (view === "recent") {
       pushQuery({
         view,
         sort: "newest",
         source: "all",
+        section: "all",
         bookmarked: false,
         folder: "",
         window: "recent"
       });
       return;
     }
+
     pushQuery({
       view,
       sort: "newest",
       source: "all",
+      section: "all",
       bookmarked: false,
       folder: "",
       window: "all"
@@ -131,7 +278,20 @@ export default function FeedShell({
     pushQuery({
       view: "feed",
       source,
+      section: "all",
       sort: "newest",
+      bookmarked: false,
+      folder: "",
+      window: "all"
+    });
+  }
+
+  function handleSelectSection(section: FeedSectionKey | "all") {
+    pushQuery({
+      view: "feed",
+      source: "all",
+      section,
+      sort: section === "top-signals" ? "popular" : initialQuery.sort,
       bookmarked: false,
       folder: "",
       window: "all"
@@ -143,16 +303,41 @@ export default function FeedShell({
       view: "bookmarks",
       sort: "newest",
       source: "all",
+      section: "all",
       bookmarked: true,
       folder: folder ?? "",
       window: "all"
     });
   }
 
-  async function handleSave(itemId: string) {
+  function handleChangeLocale(nextLocale: Locale) {
+    pushQuery({ lang: nextLocale });
+  }
+
+  async function handleRefresh() {
+    if (refreshing) {
+      return;
+    }
+
+    setRefreshing(true);
+    try {
+      await refreshFeed();
+      const [sources, status] = await Promise.all([
+        fetchSourceStatus().catch(() => []),
+        fetchRefreshStatus().catch(() => EMPTY_REFRESH_STATUS)
+      ]);
+      setSourceHealth(summarizeSourceHealth(sources));
+      setRefreshStatus(status);
+      router.refresh();
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
+  async function handleSave(itemId: string, folder: string) {
     setSavingId(itemId);
     try {
-      await bookmarkItem(itemId);
+      await bookmarkItem(itemId, folder);
       setSavedIds((current) => new Set(current).add(itemId));
     } finally {
       setSavingId(null);
@@ -163,61 +348,114 @@ export default function FeedShell({
     <main className="shell">
       <Sidebar
         activeFolder={initialQuery.folder}
+        activeSection={activeSection}
         activeSource={initialQuery.source}
         activeView={initialQuery.view}
         folders={folders}
+        locale={locale}
         onSelectBookmarks={handleSelectBookmarks}
+        onSelectSection={handleSelectSection}
         onSelectSource={handleSelectSource}
         onSelectView={handleSelectView}
       />
 
       <section className="content">
         <Header
+          copy={ui}
           defaultQuery={initialQuery.q}
-          title={getTitle()}
+          title={title}
           onSearch={(query) => pushQuery({ q: query })}
         />
         <FilterBar
-          activeSort={initialQuery.sort}
           activeSource={initialQuery.source}
-          onChangeSource={(source) => pushQuery({ source })}
-          onChangeSort={(sort) => pushQuery({ sort })}
+          activeSort={initialQuery.sort}
+          locale={locale}
+          onChangeLocale={handleChangeLocale}
+          onChangeSource={(source) => handleSelectSource(source)}
+          onChangeSort={(sort) =>
+            pushQuery({
+              sort,
+              view: initialQuery.view === "recent" && sort === "popular" ? "feed" : initialQuery.view
+            })
+          }
           onChangeView={setViewMode}
           viewMode={viewMode}
         />
 
         <section className="content-meta">
-          <StatsPanel stats={initialStats} />
-          <a className="archive-link" href={`/archive/${latestArchiveDate}`}>
-            Open archive snapshot
-          </a>
+          <StatsPanel
+            lastRefreshText={formatRefreshTimestamp(refreshStatus.lastRefreshAt, locale)}
+            locale={locale}
+            sourceHealth={sourceHealth}
+            stats={initialStats}
+          />
+          <RefreshLogPanel
+            formatTimestamp={(value) => formatRefreshTimestamp(value, locale)}
+            locale={locale}
+            runs={refreshStatus.runs}
+          />
+          <div className="content-meta-actions">
+            <button
+              className={`refresh-button${refreshing ? " loading" : ""}`}
+              disabled={refreshing}
+              onClick={handleRefresh}
+              type="button"
+            >
+              {refreshing ? ui.refreshing : ui.refresh}
+            </button>
+            <a className="archive-link" href={`/archive/${archiveDate}${locale === "en" ? "?lang=en" : ""}`}>
+              {ui.archiveSnapshot}
+            </a>
+          </div>
         </section>
 
-        <div className={viewMode === "grid" ? "card-grid" : "card-list"}>
-          {initialItems.map((item, index) => (
-            <div key={item.id} style={{ animationDelay: `${0.15 + index * 0.07}s` }}>
-              <ContentCard
-                bookmarked={savedIds.has(item.id)}
-                isSaving={savingId === item.id}
-                meta={item.meta}
-                onSave={() => handleSave(item.id)}
-                source={item.source}
-                summary={item.summary}
-                tags={item.tags}
-                timestamp={item.timestamp}
-                title={item.title}
-                url={item.url}
-              />
-            </div>
-          ))}
-        </div>
+        <div className="section-stack">
+          {renderedSections.length > 0 ? (
+            renderedSections.map((section, sectionIndex) => (
+              <section
+                className={`feed-section${section.key === "top-signals" ? " featured-section" : ""}`}
+                id={`section-${section.key}`}
+                key={section.key}
+                style={{ animationDelay: `${0.1 + sectionIndex * 0.05}s` }}
+              >
+                <div className="section-header">
+                  <div>
+                    <p className="panel-title">{localizeText(section.title, locale)}</p>
+                    {section.description ? (
+                      <p className="section-description">
+                        {localizeText(section.description, locale)}
+                      </p>
+                    ) : null}
+                  </div>
+                  <span className="section-count">{section.items.length}</span>
+                </div>
 
-        {initialItems.length === 0 ? (
-          <section className="empty-state">
-            <p className="panel-title">No items yet</p>
-            <p>Run a refresh or broaden the filters to pull more live sources.</p>
-          </section>
-        ) : null}
+                <div className={viewMode === "grid" ? "card-grid" : "card-list"}>
+                  {section.items.map((item, index) => (
+                    <div key={item.id} style={{ animationDelay: `${0.15 + index * 0.06}s` }}>
+                      <ContentCard
+                        bookmarkFolder={bookmarkFolder}
+                        bookmarkFolderOptions={buildBookmarkFolderOptions(folders, locale, bookmarkFolder)}
+                        bookmarked={savedIds.has(item.id)}
+                        isSaving={savingId === item.id}
+                        item={item}
+                        locale={locale}
+                        onBookmarkFolderChange={setBookmarkFolder}
+                        onSave={() => handleSave(item.id, bookmarkFolder)}
+                        variant={section.key === "top-signals" ? "featured" : "default"}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ))
+          ) : (
+            <section className="empty-state">
+              <p className="panel-title">{ui.noItems}</p>
+              <p>{ui.emptyHint}</p>
+            </section>
+          )}
+        </div>
       </section>
     </main>
   );

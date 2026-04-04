@@ -7,6 +7,18 @@ class FeedResponse(BaseModel):
     items: list[ItemSchema]
 
 
+class FeedSection(BaseModel):
+    key: str
+    title: str
+    count: int
+    items: list[ItemSchema]
+
+
+class FeedSectionsResponse(BaseModel):
+    top_signals: list[ItemSchema]
+    sections: list[FeedSection]
+
+
 class BookmarkResponse(BaseModel):
     item_id: str
     folder: str
@@ -16,6 +28,20 @@ class BookmarkResponse(BaseModel):
 class FeedRefreshResponse(BaseModel):
     ingested: int
     total_items: int
+
+
+class RefreshRunItem(BaseModel):
+    trigger: str
+    status: str
+    ingested: int
+    started_at: str
+    finished_at: str
+    error: str | None = None
+
+
+class RefreshStatusResponse(BaseModel):
+    last_refresh_at: str | None = None
+    runs: list[RefreshRunItem]
 
 
 class StatsResponse(BaseModel):
@@ -33,3 +59,16 @@ class FolderSummary(BaseModel):
 
 class FolderListResponse(BaseModel):
     folders: list[FolderSummary]
+
+
+class SourceStatusItem(BaseModel):
+    source: str
+    section: str
+    source_kind: str
+    enabled: bool
+    auth_required: bool
+    last_error: str | None = None
+
+
+class SourceStatusResponse(BaseModel):
+    sources: list[SourceStatusItem]

@@ -42,6 +42,16 @@ Logs are written to:
 - `.run/api.log`
 - `.run/web.log`
 
+## Auto Refresh Cadence
+
+- The backend refreshes the feed automatically every day at `08:00` in the configured `REFRESH_TIMEZONE`.
+- If the service was offline at `08:00`, startup will catch up once after boot when it detects that day's refresh was missed.
+- Default local settings are:
+  - `REFRESH_SCHEDULE_HOUR=8`
+  - `REFRESH_SCHEDULER_ENABLED=true`
+  - `REFRESH_TIMEZONE=Asia/Shanghai`
+- Manual refresh is still available from the web UI and `POST /api/feed/refresh`.
+
 ## Verification
 
 - Backend: `cd backend && python3 -m pytest`

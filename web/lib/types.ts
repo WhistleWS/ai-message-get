@@ -1,40 +1,67 @@
 export type ViewMode = "grid" | "list";
 export type SortMode = "newest" | "popular";
-export type SourceFilter = "all" | "github" | "arxiv" | "hackernews";
+export type Locale = "zh" | "en";
+export type SourceFilter =
+  | "all"
+  | "github"
+  | "arxiv"
+  | "hackernews"
+  | "reddit"
+  | "openai"
+  | "anthropic"
+  | "huggingface"
+  | "x";
 export type FeedView = "feed" | "trending" | "recent" | "bookmarks";
+export type FeedSectionKey = "top-signals" | "news" | "papers" | "github" | "community";
+
+export type LocalizedText = {
+  en: string;
+  zh: string;
+};
 
 export type FeedItem = {
   id: string;
   source: string;
-  title: string;
-  summary: string;
+  sourceLabel: LocalizedText;
+  title: LocalizedText;
+  summary: LocalizedText;
+  meta: LocalizedText;
+  timestamp: LocalizedText;
   tags: string[];
-  meta: string;
-  timestamp: string;
   publishedAt: string;
   url: string;
   bookmarked: boolean;
+  section: FeedSectionKey;
+  score: number;
 };
 
 export type FeedItemRecord = {
   id: string;
   title: string;
+  title_zh?: string;
   summary: string;
+  summary_zh?: string;
   source: string;
   category: string;
   url: string;
   score: number;
   published_at: string;
+  bookmarked?: boolean;
+  section?: FeedSectionKey;
+  source_label_en?: string;
+  source_label_zh?: string;
 };
 
 export type FeedQuery = {
   q?: string;
   sort?: SortMode;
   source?: SourceFilter;
+  section?: FeedSectionKey | "all";
   bookmarked?: boolean;
   folder?: string;
   window?: "all" | "recent";
   view?: FeedView;
+  lang?: Locale;
 };
 
 export type FeedStats = {
@@ -51,8 +78,74 @@ export type FeedStatsRecord = {
   sources: number;
 };
 
+export type FeedRefreshSummary = {
+  ingested: number;
+  totalItems: number;
+};
+
+export type RefreshRun = {
+  trigger: string;
+  status: string;
+  ingested: number;
+  startedAt: string;
+  finishedAt: string;
+  error: string | null;
+};
+
+export type RefreshRunRecord = {
+  trigger: string;
+  status: string;
+  ingested: number;
+  started_at: string;
+  finished_at: string;
+  error?: string | null;
+};
+
+export type RefreshStatus = {
+  lastRefreshAt: string | null;
+  runs: RefreshRun[];
+};
+
+export type SourceStatusItem = {
+  source: string;
+  section: string;
+  sourceKind: string;
+  enabled: boolean;
+  authRequired: boolean;
+  lastError: string | null;
+};
+
+export type SourceStatusRecord = {
+  source: string;
+  section: string;
+  source_kind: string;
+  enabled: boolean;
+  auth_required: boolean;
+  last_error?: string | null;
+};
+
+export type SourceHealthSummary = {
+  total: number;
+  enabled: number;
+  authRequired: number;
+  offline: number;
+  errors: number;
+};
+
 export type FolderSummary = {
   id: string;
   name: string;
   count: number;
+};
+
+export type FeedSection = {
+  key: FeedSectionKey;
+  title: LocalizedText;
+  description?: LocalizedText;
+  items: FeedItem[];
+};
+
+export type FeedSurface = {
+  items: FeedItem[];
+  sections: FeedSection[];
 };

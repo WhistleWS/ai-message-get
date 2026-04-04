@@ -1,10 +1,17 @@
+import { mapBackendItem } from "@/lib/feed";
 import type {
   FeedItem,
   FeedItemRecord,
-  FolderSummary,
+  FeedRefreshSummary,
   FeedQuery,
+  RefreshRunRecord,
+  RefreshStatus,
   FeedStats,
-  FeedStatsRecord
+  FeedStatsRecord,
+  FolderSummary,
+  Locale,
+  SourceStatusItem,
+  SourceStatusRecord
 } from "@/lib/types";
 
 const DEFAULT_API_BASE_URL = "http://127.0.0.1:8000";
@@ -16,44 +23,10 @@ export function resolveApiBaseUrl(): string {
   return process.env.NEXT_PUBLIC_API_BASE_URL ?? DEFAULT_API_BASE_URL;
 }
 
-function formatRelativeTime(isoDate: string): string {
-  const now = Date.now();
-  const target = new Date(isoDate).getTime();
-  const diffMinutes = Math.round((target - now) / (1000 * 60));
-  const absolute = Math.abs(diffMinutes);
-  const formatter = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
-
-  if (absolute < 60) {
-    return formatter.format(diffMinutes, "minute");
-  }
-
-  const diffHours = Math.round(diffMinutes / 60);
-  if (Math.abs(diffHours) < 24) {
-    return formatter.format(diffHours, "hour");
-  }
-
-  const diffDays = Math.round(diffHours / 24);
-  return formatter.format(diffDays, "day");
-}
-
-export function mapBackendItem(item: FeedItemRecord): FeedItem {
-  return {
-    id: item.id,
-    source: item.source === "hackernews" ? "Hacker News" : item.source.toUpperCase(),
-    title: item.title,
-    summary: item.summary,
-    tags: [item.source, item.category],
-    meta: item.score > 0 ? `${item.score} score` : item.category,
-    timestamp: formatRelativeTime(item.published_at),
-    publishedAt: item.published_at,
-    url: item.url,
-    bookmarked: false
-  };
-}
-
-async function fetchJson<T>(path: string): Promise<T> {
+async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${resolveApiBaseUrl()}${path}`, {
-    cache: "no-store"
+    cache: "no-store",
+    ...init
   });
   if (!response.ok) {
     throw new Error(`Request failed for ${path}: ${response.status}`);
@@ -61,32 +34,55 @@ async function fetchJson<T>(path: string): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+function appendQuery(params: URLSearchParams, key: string, value?: string | boolean) {
+  if (typeof value === "boolean") {
+    if (value) {
+      params.set(key, "true");
+    }
+    return;
+  }
+  if (value) {
+    params.set(key, value);
+  }
+}
+
+function mapSourceFilterToApiValue(source?: FeedQuery["source"]): string | undefined {
+  if (!source || source === "all") {
+    return undefined;
+  }
+  if (source === "openai") {
+    return "openai_blog";
+  }
+  if (source === "anthropic") {
+    return "anthropic_blog";
+  }
+  if (source === "huggingface") {
+    return "huggingface_papers";
+  }
+  return source;
+}
+
 export async function fetchFeed(query: FeedQuery): Promise<FeedItem[]> {
   const params = new URLSearchParams();
-  if (query.source && query.source !== "all") {
-    params.set("source", query.source);
-  }
-  params.set("sort", query.sort ?? "newest");
-  if (query.bookmarked) {
-    params.set("bookmarked", "true");
-  }
-  if (query.folder) {
-    params.set("folder", query.folder);
-  }
-  if (query.window && query.window !== "all") {
-    params.set("window", query.window);
-  }
+  appendQuery(params, "source", mapSourceFilterToApiValue(query.source));
+  appendQuery(params, "section", query.section && query.section !== "all" ? query.section : undefined);
+  appendQuery(params, "sort", query.sort ?? "newest");
+  appendQuery(params, "bookmarked", query.bookmarked ?? false);
+  appendQuery(params, "folder", query.folder);
+  appendQuery(params, "window", query.window && query.window !== "all" ? query.window : undefined);
+  appendQuery(params, "lang", query.lang ?? "zh");
 
+  const suffix = params.toString();
   const route = query.q?.trim()
-    ? `/api/search?q=${encodeURIComponent(query.q.trim())}&${params.toString()}`
-    : `/api/feed?${params.toString()}`;
+    ? `/api/search?q=${encodeURIComponent(query.q.trim())}${suffix ? `&${suffix}` : ""}`
+    : `/api/feed${suffix ? `?${suffix}` : ""}`;
   const payload = await fetchJson<{ items: FeedItemRecord[] }>(route);
   return payload.items.map(mapBackendItem);
 }
 
-export async function fetchArchive(date: string): Promise<FeedItem[]> {
+export async function fetchArchive(date: string, lang: Locale = "zh"): Promise<FeedItem[]> {
   const payload = await fetchJson<{ items: FeedItemRecord[] }>(
-    `/api/archive?date=${encodeURIComponent(date)}`
+    `/api/archive?date=${encodeURIComponent(date)}&lang=${encodeURIComponent(lang)}`
   );
   return payload.items.map(mapBackendItem);
 }
@@ -106,6 +102,43 @@ export async function fetchFolders(): Promise<FolderSummary[]> {
   return payload.folders;
 }
 
+export async function refreshFeed(): Promise<FeedRefreshSummary> {
+  const payload = await fetchJson<{ ingested: number; total_items: number }>("/api/feed/refresh", {
+    method: "POST"
+  });
+  return {
+    ingested: payload.ingested,
+    totalItems: payload.total_items
+  };
+}
+
+export async function fetchRefreshStatus(): Promise<RefreshStatus> {
+  const payload = await fetchJson<{ last_refresh_at: string | null; runs: RefreshRunRecord[] }>("/api/feed/status");
+  return {
+    lastRefreshAt: payload.last_refresh_at,
+    runs: payload.runs.map((run) => ({
+      trigger: run.trigger,
+      status: run.status,
+      ingested: run.ingested,
+      startedAt: run.started_at,
+      finishedAt: run.finished_at,
+      error: run.error ?? null
+    }))
+  };
+}
+
+export async function fetchSourceStatus(): Promise<SourceStatusItem[]> {
+  const payload = await fetchJson<{ sources: SourceStatusRecord[] }>("/api/sources/status");
+  return payload.sources.map((source) => ({
+    source: source.source,
+    section: source.section,
+    sourceKind: source.source_kind,
+    enabled: source.enabled,
+    authRequired: source.auth_required,
+    lastError: source.last_error ?? null
+  }));
+}
+
 export async function bookmarkItem(itemId: string, folder = "Inbox"): Promise<void> {
   const response = await fetch(
     `${resolveApiBaseUrl()}/api/bookmarks/${encodeURIComponent(itemId)}?folder=${encodeURIComponent(folder)}`,
@@ -117,3 +150,5 @@ export async function bookmarkItem(itemId: string, folder = "Inbox"): Promise<vo
     throw new Error(`Bookmark request failed: ${response.status}`);
   }
 }
+
+export { mapBackendItem };
