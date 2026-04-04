@@ -3,10 +3,11 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { bookmarkItem, fetchRefreshStatus, fetchSourceStatus, refreshFeed } from "@/lib/api";
+import { bookmarkItem, fetchDailyDigest, fetchRefreshStatus, fetchSourceStatus, refreshFeed } from "@/lib/api";
 import { buildFeedSections } from "@/lib/feed";
-import { getUiCopy, getViewTitle, localizeText } from "@/lib/i18n";
+import { getSourceLabel, getUiCopy, getViewTitle, localizeText } from "@/lib/i18n";
 import type {
+  DailyDigest,
   FeedItem,
   FeedQuery,
   FeedSection,
@@ -23,6 +24,7 @@ import type {
 } from "@/lib/types";
 
 import ContentCard from "@/components/content-card";
+import DailyDigestPanel from "@/components/daily-digest-panel";
 import FilterBar from "@/components/filter-bar";
 import Header from "@/components/header";
 import RefreshLogPanel from "@/components/refresh-log-panel";
@@ -31,6 +33,7 @@ import StatsPanel from "@/components/stats-panel";
 
 type FeedShellProps = {
   folders: FolderSummary[];
+  initialDigest?: DailyDigest | null;
   initialItems: FeedItem[];
   initialStats: FeedStats;
   initialQuery: Required<FeedQuery>;
@@ -92,6 +95,60 @@ function summarizeSourceHealth(sources: SourceStatusItem[]): SourceHealthSummary
     offline: sources.length - enabled,
     errors
   };
+}
+
+function mapSourceFilterToStatusKey(source: SourceFilter): string | null {
+  if (source === "all") {
+    return null;
+  }
+  if (source === "openai") {
+    return "openai_blog";
+  }
+  if (source === "anthropic") {
+    return "anthropic_blog";
+  }
+  if (source === "huggingface") {
+    return "huggingface_papers";
+  }
+  if (source === "linuxdo") {
+    return "linux_do";
+  }
+  return source;
+}
+
+function getEmptyStateHint(
+  source: SourceFilter,
+  statuses: SourceStatusItem[],
+  locale: Locale,
+  defaultHint: string
+): string {
+  const statusKey = mapSourceFilterToStatusKey(source);
+  if (!statusKey) {
+    return defaultHint;
+  }
+
+  const sourceStatus = statuses.find((item) => item.source === statusKey);
+  if (!sourceStatus) {
+    return defaultHint;
+  }
+
+  const label = getSourceLabel(source, locale);
+  if (!sourceStatus.enabled && sourceStatus.authRequired && statusKey === "x") {
+    return locale === "zh"
+      ? `${label} 需要先配置 X_BEARER_TOKEN 才能拉取实时内容。`
+      : `${label} needs X_BEARER_TOKEN before it can fetch live content.`;
+  }
+  if (sourceStatus.lastError) {
+    return locale === "zh"
+      ? `${label} 当前抓取失败，请查看来源健康状态或稍后重试。`
+      : `${label} is currently failing to fetch. Check source health or retry later.`;
+  }
+  if (!sourceStatus.enabled) {
+    return locale === "zh"
+      ? `${label} 当前未启用，请检查来源配置。`
+      : `${label} is not enabled right now. Check the source configuration.`;
+  }
+  return defaultHint;
 }
 
 function formatRefreshTimestamp(value: string | null, locale: Locale): string {
@@ -161,6 +218,7 @@ function resolveQuery(next: Partial<Required<FeedQuery>>, current: Required<Feed
 
 export default function FeedShell({
   folders,
+  initialDigest = null,
   initialItems,
   initialStats,
   initialQuery,
@@ -172,6 +230,8 @@ export default function FeedShell({
   const [savingId, setSavingId] = useState<string | null>(null);
   const [refreshStatus, setRefreshStatus] = useState<RefreshStatus>(EMPTY_REFRESH_STATUS);
   const [sourceHealth, setSourceHealth] = useState<SourceHealthSummary>(EMPTY_SOURCE_HEALTH);
+  const [sourceStatuses, setSourceStatuses] = useState<SourceStatusItem[]>([]);
+  const [dailyDigest, setDailyDigest] = useState<DailyDigest | null>(initialDigest);
   const [bookmarkFolder, setBookmarkFolder] = useState<string>(() =>
     resolveBookmarkFolder(initialQuery.folder, folders)
   );
@@ -203,6 +263,10 @@ export default function FeedShell({
   }, [initialItems]);
 
   useEffect(() => {
+    setDailyDigest(initialDigest);
+  }, [initialDigest]);
+
+  useEffect(() => {
     setBookmarkFolder(resolveBookmarkFolder(initialQuery.folder, folders));
   }, [folders, initialQuery.folder]);
 
@@ -211,15 +275,23 @@ export default function FeedShell({
 
     async function loadRuntimeStatus() {
       try {
-        const [sources, status] = await Promise.all([fetchSourceStatus(), fetchRefreshStatus()]);
+        const [sources, status, digest] = await Promise.all([
+          fetchSourceStatus(),
+          fetchRefreshStatus(),
+          fetchDailyDigest(locale).catch(() => null)
+        ]);
         if (!cancelled) {
+          setSourceStatuses(sources);
           setSourceHealth(summarizeSourceHealth(sources));
           setRefreshStatus(status);
+          setDailyDigest(digest);
         }
       } catch {
         if (!cancelled) {
+          setSourceStatuses([]);
           setSourceHealth(EMPTY_SOURCE_HEALTH);
           setRefreshStatus(EMPTY_REFRESH_STATUS);
+          setDailyDigest(null);
         }
       }
     }
@@ -322,12 +394,15 @@ export default function FeedShell({
     setRefreshing(true);
     try {
       await refreshFeed();
-      const [sources, status] = await Promise.all([
+      const [sources, status, digest] = await Promise.all([
         fetchSourceStatus().catch(() => []),
-        fetchRefreshStatus().catch(() => EMPTY_REFRESH_STATUS)
+        fetchRefreshStatus().catch(() => EMPTY_REFRESH_STATUS),
+        fetchDailyDigest(locale).catch(() => null)
       ]);
+      setSourceStatuses(sources);
       setSourceHealth(summarizeSourceHealth(sources));
       setRefreshStatus(status);
+      setDailyDigest(digest);
       router.refresh();
     } finally {
       setRefreshing(false);
@@ -383,6 +458,7 @@ export default function FeedShell({
         />
 
         <section className="content-meta">
+          <DailyDigestPanel digest={dailyDigest} locale={locale} />
           <StatsPanel
             lastRefreshText={formatRefreshTimestamp(refreshStatus.lastRefreshAt, locale)}
             locale={locale}
@@ -452,7 +528,7 @@ export default function FeedShell({
           ) : (
             <section className="empty-state">
               <p className="panel-title">{ui.noItems}</p>
-              <p>{ui.emptyHint}</p>
+              <p>{getEmptyStateHint(initialQuery.source, sourceStatuses, locale, ui.emptyHint)}</p>
             </section>
           )}
         </div>

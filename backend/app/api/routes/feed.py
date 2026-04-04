@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 
-from app.schemas.feed import FeedRefreshResponse, FeedResponse, FeedSectionsResponse, RefreshStatusResponse, StatsResponse
-from app.services import feed_service, sync_service
+from app.schemas.feed import DailyDigestResponse, FeedRefreshResponse, FeedResponse, FeedSectionsResponse, RefreshStatusResponse, StatsResponse
+from app.services import digest_service, feed_service, sync_service
 from app.services.sections import build_sections_response
 
 router = APIRouter()
@@ -59,6 +59,11 @@ def refresh_feed() -> FeedRefreshResponse:
 @router.get("/api/feed/status", response_model=RefreshStatusResponse)
 def get_refresh_status() -> RefreshStatusResponse:
     return sync_service.get_refresh_status()
+
+
+@router.get("/api/digest/today", response_model=DailyDigestResponse | None)
+def get_daily_digest(lang: str = "zh") -> DailyDigestResponse | None:
+    return digest_service.get_daily_digest(lang=lang)
 
 
 @router.get("/api/stats", response_model=StatsResponse)

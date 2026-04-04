@@ -80,6 +80,36 @@ export type FeedStats = {
   sources: number;
 };
 
+export type DailyDigest = {
+  digestDate: string;
+  title: string;
+  summary: string;
+  titleEn: string;
+  titleZh: string;
+  summaryEn: string;
+  summaryZh: string;
+  highlights: string[];
+  highlightsEn: string[];
+  highlightsZh: string[];
+  itemCount: number;
+  sourceCount: number;
+};
+
+export type DailyDigestRecord = {
+  digest_date: string;
+  title: string;
+  summary: string;
+  title_en: string;
+  title_zh: string;
+  summary_en: string;
+  summary_zh: string;
+  highlights: string[];
+  highlights_en: string[];
+  highlights_zh: string[];
+  item_count: number;
+  source_count: number;
+};
+
 export type FeedStatsRecord = {
   today_items: number;
   total_items: number;

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { bookmarkItem, fetchRefreshStatus, fetchSourceStatus, refreshFeed, mapBackendItem } from "@/lib/api";
+import { bookmarkItem, fetchDailyDigest, fetchRefreshStatus, fetchSourceStatus, refreshFeed, mapBackendItem } from "@/lib/api";
 
 beforeEach(() => {
   vi.restoreAllMocks();
@@ -111,6 +111,42 @@ describe("api helpers", () => {
       "http://127.0.0.1:8000/api/feed/status",
       expect.objectContaining({ cache: "no-store" })
     );
+  });
+
+  it("reads the daily digest payload", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        digest_date: "2026-04-04",
+        title: "每日 AI 摘要 · 2026-04-04",
+        summary: "今日共汇总 3 条新信号。",
+        title_en: "Daily AI Brief · 2026-04-04",
+        title_zh: "每日 AI 摘要 · 2026-04-04",
+        summary_en: "Collected 3 fresh signals.",
+        summary_zh: "今日共汇总 3 条新信号。",
+        highlights: ["OpenAI 发布说明登上 HN"],
+        highlights_en: ["OpenAI release note lands on HN"],
+        highlights_zh: ["OpenAI 发布说明登上 HN"],
+        item_count: 3,
+        source_count: 2
+      })
+    });
+    global.fetch = fetchMock as typeof fetch;
+
+    await expect(fetchDailyDigest("zh")).resolves.toEqual({
+      digestDate: "2026-04-04",
+      title: "每日 AI 摘要 · 2026-04-04",
+      summary: "今日共汇总 3 条新信号。",
+      titleEn: "Daily AI Brief · 2026-04-04",
+      titleZh: "每日 AI 摘要 · 2026-04-04",
+      summaryEn: "Collected 3 fresh signals.",
+      summaryZh: "今日共汇总 3 条新信号。",
+      highlights: ["OpenAI 发布说明登上 HN"],
+      highlightsEn: ["OpenAI release note lands on HN"],
+      highlightsZh: ["OpenAI 发布说明登上 HN"],
+      itemCount: 3,
+      sourceCount: 2
+    });
   });
 
   it("posts bookmarks to the requested folder", async () => {

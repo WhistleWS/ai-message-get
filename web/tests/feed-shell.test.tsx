@@ -70,6 +70,26 @@ beforeEach(() => {
       } as Response;
     }
 
+    if (url.includes("/api/digest/today")) {
+      return {
+        ok: true,
+        json: async () => ({
+          digest_date: "2026-04-04",
+          title: "每日 AI 摘要 · 2026-04-04",
+          summary: "今日共汇总 12 条新信号，重点来源包括 github、arxiv、hackernews。",
+          title_en: "Daily AI Brief · 2026-04-04",
+          title_zh: "每日 AI 摘要 · 2026-04-04",
+          summary_en: "Collected 12 fresh signals across github, arxiv, and hackernews.",
+          summary_zh: "今日共汇总 12 条新信号，重点来源包括 github、arxiv、hackernews。",
+          highlights: ["GitHub 热榜出现新的 agent 项目", "OpenAI 发布说明登上 HN"],
+          highlights_en: ["A new agent project entered GitHub trending", "OpenAI release note lands on HN"],
+          highlights_zh: ["GitHub 热榜出现新的 agent 项目", "OpenAI 发布说明登上 HN"],
+          item_count: 12,
+          source_count: 3
+        })
+      } as Response;
+    }
+
     if (url.includes("/api/bookmarks/")) {
       return {
         ok: true,
@@ -97,6 +117,7 @@ it("saves a card into the selected folder", async () => {
         { id: "llm", name: "LLM", count: 2 },
         { id: "research", name: "Research", count: 1 }
       ]}
+      initialDigest={null}
       initialItems={[
         {
           id: "gh-1",
@@ -148,6 +169,7 @@ it("shows source health from the status endpoint", async () => {
   render(
     <FeedShell
       folders={[]}
+      initialDigest={null}
       initialItems={[]}
       initialStats={{
         todayItems: 0,
@@ -174,6 +196,8 @@ it("shows source health from the status endpoint", async () => {
     await screen.findByText((_, node) => node?.textContent?.trim() === "1 / 2")
   ).toBeInTheDocument();
   expect(await screen.findByText("1 需要授权")).toBeInTheDocument();
+  expect(await screen.findByText("今日摘要")).toBeInTheDocument();
+  expect(await screen.findByText("GitHub 热榜出现新的 agent 项目")).toBeInTheDocument();
   expect(screen.getByText("上次刷新")).toBeInTheDocument();
   expect(screen.getByText("最近运行")).toBeInTheDocument();
   expect(screen.getByText("scheduled")).toBeInTheDocument();
@@ -183,6 +207,7 @@ it("explains why X is empty when auth is missing", async () => {
   render(
     <FeedShell
       folders={[]}
+      initialDigest={null}
       initialItems={[]}
       initialStats={{
         todayItems: 0,
@@ -233,6 +258,7 @@ it("refreshes the feed from the top chrome", async () => {
   render(
     <FeedShell
       folders={[]}
+      initialDigest={null}
       initialItems={[]}
       initialStats={{
         todayItems: 0,
@@ -272,6 +298,7 @@ it("updates title and query when switching primary views, sections, and language
   render(
     <FeedShell
       folders={[]}
+      initialDigest={null}
       initialItems={[]}
       initialStats={{
         todayItems: 0,
@@ -309,6 +336,7 @@ it("navigates from sources and folders", async () => {
   render(
     <FeedShell
       folders={[{ id: "llm", name: "LLM", count: 2 }]}
+      initialDigest={null}
       initialItems={[]}
       initialStats={{
         todayItems: 0,

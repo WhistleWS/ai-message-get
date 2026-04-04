@@ -452,6 +452,62 @@ a {
   animation: fade-up 0.5s ease-out 0.1s both;
 }
 
+.daily-digest-panel {
+  flex: 1.25;
+  padding: 18px 22px;
+  border-radius: var(--radius-xl);
+  border: 1px solid rgba(245, 166, 35, 0.18);
+  background: linear-gradient(180deg, rgba(245, 166, 35, 0.08), rgba(255, 255, 255, 0.02));
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.daily-digest-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.digest-date {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.daily-digest-panel h2 {
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+.daily-digest-summary {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.65;
+  font-size: 0.9rem;
+}
+
+.daily-digest-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+}
+
+.daily-digest-empty {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.6;
+  font-size: 0.86rem;
+}
+
 .section-stack {
   display: flex;
   flex-direction: column;

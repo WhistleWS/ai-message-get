@@ -72,3 +72,18 @@ class SourceStatusItem(BaseModel):
 
 class SourceStatusResponse(BaseModel):
     sources: list[SourceStatusItem]
+
+
+class DailyDigestResponse(BaseModel):
+    digest_date: str
+    title: str
+    summary: str
+    title_en: str
+    title_zh: str
+    summary_en: str
+    summary_zh: str
+    highlights: list[str]
+    highlights_en: list[str]
+    highlights_zh: list[str]
+    item_count: int
+    source_count: int

@@ -12,7 +12,7 @@ from app.core.db import get_session_factory
 from app.models.refresh_run import RefreshRun
 from app.models.refresh_state import RefreshState
 from app.schemas.feed import FeedRefreshResponse, RefreshRunItem, RefreshStatusResponse
-from app.services import feed_service
+from app.services import digest_service, feed_service
 from app.services.ingest import ingest_item
 from app.services.llm.bilingual import LocalBilingualSummaryProvider
 from app.services.sources.catalog import list_enabled_source_adapters
@@ -141,14 +141,20 @@ def refresh_feed(now: datetime | None = None, trigger: str = "manual") -> FeedRe
     registry = SourceRegistry()
     provider = LocalBilingualSummaryProvider()
     ingested = 0
+    ingested_items: list[dict] = []
     refreshed_at = now or _local_now()
     finished_at = refreshed_at
 
     try:
         for raw in collect_live_items():
-            ingest_item(raw, registry=registry, provider=provider)
+            ingested_items.append(ingest_item(raw, registry=registry, provider=provider))
             ingested += 1
 
+        digest_service.regenerate_daily_digest(
+            items=ingested_items,
+            digest_date=refreshed_at.date(),
+            updated_at=finished_at,
+        )
         record_refresh_at(refreshed_at)
         record_refresh_run(
             trigger=trigger,

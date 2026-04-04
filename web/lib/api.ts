@@ -1,5 +1,7 @@
 import { mapBackendItem } from "@/lib/feed";
 import type {
+  DailyDigest,
+  DailyDigestRecord,
   FeedItem,
   FeedItemRecord,
   FeedRefreshSummary,
@@ -59,6 +61,9 @@ function mapSourceFilterToApiValue(source?: FeedQuery["source"]): string | undef
   if (source === "huggingface") {
     return "huggingface_papers";
   }
+  if (source === "linuxdo") {
+    return "linux_do";
+  }
   return source;
 }
 
@@ -94,6 +99,27 @@ export async function fetchStats(): Promise<FeedStats> {
     totalItems: payload.total_items,
     bookmarks: payload.bookmarks,
     sources: payload.sources
+  };
+}
+
+export async function fetchDailyDigest(lang: Locale = "zh"): Promise<DailyDigest | null> {
+  const payload = await fetchJson<DailyDigestRecord | null>(`/api/digest/today?lang=${encodeURIComponent(lang)}`);
+  if (!payload) {
+    return null;
+  }
+  return {
+    digestDate: payload.digest_date,
+    title: payload.title,
+    summary: payload.summary,
+    titleEn: payload.title_en,
+    titleZh: payload.title_zh,
+    summaryEn: payload.summary_en,
+    summaryZh: payload.summary_zh,
+    highlights: payload.highlights,
+    highlightsEn: payload.highlights_en,
+    highlightsZh: payload.highlights_zh,
+    itemCount: payload.item_count,
+    sourceCount: payload.source_count
   };
 }
 
