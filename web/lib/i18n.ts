@@ -41,6 +41,8 @@ export type UiCopy = {
   todayCoverage: string;
   sourceCount: string;
   bookmarkCount: string;
+  whyItMatters: string;
+  signalCount: string;
 };
 
 const UI_COPY: Record<Locale, UiCopy> = {
@@ -84,7 +86,9 @@ const UI_COPY: Record<Locale, UiCopy> = {
     en: "English",
     todayCoverage: "今日 / 总量",
     sourceCount: "来源数",
-    bookmarkCount: "收藏数"
+    bookmarkCount: "收藏数",
+    whyItMatters: "上榜原因",
+    signalCount: "条信号"
   },
   en: {
     appName: "PULSE AI",
@@ -126,7 +130,9 @@ const UI_COPY: Record<Locale, UiCopy> = {
     en: "English",
     todayCoverage: "Today / Total",
     sourceCount: "Sources",
-    bookmarkCount: "Bookmarks"
+    bookmarkCount: "Bookmarks",
+    whyItMatters: "Why it matters",
+    signalCount: "signals"
   }
 };
 
@@ -221,6 +227,8 @@ const SOURCE_LABELS: Record<string, LocalizedText> = {
   arxiv: { en: "ArXiv Papers", zh: "ArXiv 论文" },
   hackernews: { en: "Hacker News", zh: "黑客新闻" },
   reddit: { en: "Reddit", zh: "Reddit" },
+  linuxdo: { en: "Linux.do", zh: "Linux.do" },
+  linux_do: { en: "Linux.do", zh: "Linux.do" },
   openai: { en: "OpenAI Blog", zh: "OpenAI 博客" },
   openai_blog: { en: "OpenAI Blog", zh: "OpenAI 博客" },
   anthropic: { en: "Anthropic Blog", zh: "Anthropic 博客" },

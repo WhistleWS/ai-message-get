@@ -7,6 +7,7 @@ export type SourceFilter =
   | "arxiv"
   | "hackernews"
   | "reddit"
+  | "linuxdo"
   | "openai"
   | "anthropic"
   | "huggingface"
@@ -33,6 +34,9 @@ export type FeedItem = {
   bookmarked: boolean;
   section: FeedSectionKey;
   score: number;
+  supportingCount?: number;
+  relatedSources?: LocalizedText[];
+  rankingReasons?: LocalizedText[];
 };
 
 export type FeedItemRecord = {

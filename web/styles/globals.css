@@ -861,6 +861,12 @@ a {
   text-transform: uppercase;
 }
 
+.card-source-subtle {
+  margin: 4px 0 0;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
 .save-button {
   padding: 6px 12px;
   border: 1px solid var(--border);
@@ -914,6 +920,26 @@ a {
 
 .content-card.featured .card-summary {
   color: var(--text-primary);
+}
+
+.story-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 16px;
+}
+
+.story-reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.story-reasons-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
 }
 
 .card-footer {

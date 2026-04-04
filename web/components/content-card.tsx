@@ -1,53 +1,117 @@
 import React from "react";
 
+import type { FeedItem, Locale } from "@/lib/types";
+import { getUiCopy, localizeText } from "@/lib/i18n";
+
+type FolderOption = {
+  value: string;
+  label: string;
+};
+
 type ContentCardProps = {
-  title: string;
-  source: string;
-  summary: string;
-  tags: string[];
-  meta: string;
-  timestamp: string;
-  url: string;
+  item: FeedItem;
+  locale: Locale;
   bookmarked?: boolean;
   isSaving?: boolean;
+  bookmarkFolder: string;
+  bookmarkFolderOptions: FolderOption[];
+  onBookmarkFolderChange: (folder: string) => void;
   onSave?: () => void;
+  variant?: "default" | "featured";
 };
 
 export default function ContentCard({
-  title,
-  source,
-  summary,
-  tags,
-  meta,
-  timestamp,
-  url,
+  item,
+  locale,
   bookmarked = false,
   isSaving = false,
-  onSave
+  bookmarkFolder,
+  bookmarkFolderOptions,
+  onBookmarkFolderChange,
+  onSave,
+  variant = "default"
 }: ContentCardProps) {
+  const ui = getUiCopy(locale);
+  const title = localizeText(item.title, locale);
+  const source = localizeText(item.sourceLabel, locale);
+  const summary = localizeText(item.summary, locale);
+  const meta = localizeText(item.meta, locale);
+  const timestamp = localizeText(item.timestamp, locale);
+  const relatedSources = item.relatedSources?.map((label) => localizeText(label, locale)) ?? [];
+  const rankingReasons = item.rankingReasons?.map((reason) => localizeText(reason, locale)) ?? [];
+  const hasStoryMeta = (item.supportingCount ?? 1) > 1 || relatedSources.length > 1 || rankingReasons.length > 0;
+
   return (
-    <article className="content-card">
+    <article className={`content-card${variant === "featured" ? " featured" : ""}`}>
       <div className="card-header">
-        <p className="card-source">{source}</p>
-        <button
-          aria-label={`${bookmarked ? "Saved" : "Save"} ${title}`}
-          className={`save-button${bookmarked ? " saved" : ""}`}
-          disabled={isSaving}
-          onClick={onSave}
-          type="button"
-        >
-          {bookmarked ? "Saved" : isSaving ? "Saving" : "Save"}
-        </button>
+        <div>
+          <p className="card-source">{source}</p>
+          {item.supportingCount && item.supportingCount > 1 ? (
+            <p className="card-source-subtle">
+              {item.supportingCount} {ui.signalCount}
+            </p>
+          ) : null}
+        </div>
+        <div className="card-actions">
+          <label className="folder-picker">
+            <span>{ui.folder}</span>
+            <select
+              aria-label={ui.folder}
+              onChange={(event) => onBookmarkFolderChange(event.target.value)}
+              value={bookmarkFolder}
+            >
+              {bookmarkFolderOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            aria-label={`${bookmarked ? ui.bookmarked : ui.bookmark} ${title}`}
+            className={`save-button${bookmarked ? " saved" : ""}`}
+            disabled={isSaving}
+            onClick={onSave}
+            type="button"
+          >
+            {bookmarked ? ui.bookmarked : isSaving ? ui.saving : ui.bookmark}
+          </button>
+        </div>
       </div>
       <h2>
-        <a href={url} rel="noreferrer" target="_blank">
+        <a href={item.url} rel="noreferrer" target="_blank">
           {title}
         </a>
       </h2>
       <p className="card-summary">{summary}</p>
+      {hasStoryMeta ? (
+        <div className="story-meta">
+          {relatedSources.length > 1 ? (
+            <div className="tag-row">
+              {relatedSources.map((label) => (
+                <span className="tag-chip" key={label}>
+                  {label}
+                </span>
+              ))}
+            </div>
+          ) : null}
+          {rankingReasons.length > 0 ? (
+            <div className="story-reasons">
+              <span className="story-reasons-label">{ui.whyItMatters}</span>
+              <div className="tag-row">
+                {rankingReasons.map((reason) => (
+                  <span className="tag-chip" key={reason}>
+                    {reason}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
       <div className="card-footer">
         <div className="tag-row">
-          {tags.map((tag) => (
+          {item.tags.map((tag) => (
             <span className="tag-chip" key={tag}>
               {tag}
             </span>
